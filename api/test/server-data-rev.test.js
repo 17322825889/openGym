@@ -24,7 +24,7 @@ async function startServer(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: 'u_rev_1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [], invites: []
+    users: [{ id: 'u_rev_2', name: 'Two' }, { id: 'u_rev_1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [], invites: []
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -134,4 +134,25 @@ test('PUT /api/data refuses an empty object, which would wipe the profile and ke
   // …and a document that carries one real key alongside them is a profile, and goes through.
   assert.equal((await put({ state: { _rev: 99, _ts: 1, routines: [] }, baseRev: 1, stamped: true })).status, 200);
   assert.equal(await rev(), 2);
+});
+
+test('semester periods persist per account, reject invalid dates, and stay deleted', async t => {
+  const h = await startServer(t);
+  const data = async (user, state) => {
+    const r = await fetch(h.api + '/api/data', {
+      method: state ? 'PUT' : 'GET', headers: headers(user),
+      ...(state ? { body: JSON.stringify({ state }) } : {})
+    });
+    return { status: r.status, body: await r.json() };
+  };
+  const uid = 'u_rev_1';
+  const period = { type: 'exam', start: '2026-12-01', end: '2026-12-03', note: 'test', _ts: 100 };
+  assert.equal((await data(uid, { semesterPeriods: { abc: period } })).status, 200);
+  assert.equal((await data(uid, { semesterPeriods: { abc: { ...period, end: '2026-11-30' } } })).status, 400);
+  assert.equal((await data(uid)).body.state.semesterPeriods.abc.note, 'test');
+  const other = await data('u_rev_2');
+  assert.equal(other.status, 200);
+  assert.equal(other.body.state, null);
+  assert.equal((await data(uid, { semesterPeriods: { abc: { _ts: 200 } } })).status, 200);
+  assert.equal((await data(uid)).body.state.semesterPeriods.abc.type, undefined);
 });
