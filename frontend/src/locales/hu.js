@@ -2546,6 +2546,7 @@ export default {
   'Allow': 'Engedélyezés',
   'Allowed {0}': 'Engedélyezve: {0}',
   'Anything you type to the Coach': 'Bármi, amit az Edzőnek írsz',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Az Edző megkapja az általad megerősített edzéssel kapcsolatos feljegyzéseket és a hozzájuk rögzített edzések dátumait.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Bármikor meggondolhatod magad az Edző menüjében, az Adatmegosztás MI-vel pont alatt.',
   'Nothing allowed yet': 'Még semmi sincs engedélyezve',
   'Okay, nothing was sent.': 'Rendben, semmi sem lett elküldve.',

@@ -13,7 +13,7 @@ import { adapterFor } from './adapters/index.js';
 import * as chatgptPlan from './chatgpt-plan.js';
 import { PROVIDER as CHATGPT } from './adapters/chatgpt.js';
 import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.js';
-import { DATA_CATEGORIES } from './core/payload.js';
+import { SERVER_DATA_CATEGORIES } from './core/categories.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
@@ -91,8 +91,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // host before anything is sent there, and a compatible endpoint is only nameable by it.
         // Never the path, and the base URL cannot carry credentials (validateBaseUrl).
         host: hostOf(baseUrlFor(cfg.provider, cfg)),
-        categories: DATA_CATEGORIES,
-        version: 1
+        categories: SERVER_DATA_CATEGORIES,
+        version: 2
       });
     },
 

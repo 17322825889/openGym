@@ -82,6 +82,10 @@ export const CATEGORY_TEXT = {
   profile: () => [t('What you tell the Coach'), t('Your intake answers, including any limitations or injuries you describe.')],
   prefs: () => [t('A few preferences'), t('Your unit, your language and which effort scale you log.')]
 }
+export const memoryDisclosure = (via, categories) => via === 'server' && (!categories || categories.includes('longTermMemory'))
+  ? t('The Coach receives your confirmed training memories and any workout dates recorded with them.')
+  : null
+
 // The categories each person switches on or off (api/coach/core/categories.js OPTIONAL_CATEGORIES).
 export const OPTIONAL_TEXT = {
   records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],

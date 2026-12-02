@@ -2543,6 +2543,7 @@ export default {
   'Allow': 'Autoriser',
   'Allowed {0}': 'Autorisé le {0}',
   'Anything you type to the Coach': 'Tout ce que tu écris au coach',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Le coach reçoit les souvenirs d’entraînement que tu as confirmés ainsi que les dates de séance qui y sont associées, le cas échéant.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Tu peux changer d’avis à tout moment dans le menu du coach, sous Partage de données avec l’IA.',
   'Nothing allowed yet': 'Rien d’autorisé pour l’instant',
   'Okay, nothing was sent.': 'D’accord, rien n’a été envoyé.',

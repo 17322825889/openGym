@@ -11,6 +11,8 @@ export const DATA_CATEGORIES = Object.freeze([
   'profile',     // the intake answers you gave the Coach, including any limitations
   'prefs'        // unit, language, effort scale
 ]);
+// The separate per-profile memory archive is available only to server jobs.
+export const SERVER_DATA_CATEGORIES = Object.freeze([...DATA_CATEGORIES, 'longTermMemory']);
 
 /* What else the Coach may read, each with its own switch under "What the Coach sees" (stored in
  * S.coach.share). `on` is the default for a profile that never touched the switch. Health is off

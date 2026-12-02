@@ -6,6 +6,12 @@ export function validDate(date) {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === date;
 }
 
+export function memoryEvidenceError(evidence, source) {
+  if (!Array.isArray(evidence) || evidence.length > 10 || !evidence.every(validDate)) return 'invalid evidence dates';
+  if (!evidence.length && source !== 'manual') return 'training evidence required';
+  return null;
+}
+
 // Reject common identifying details and diagnostic/prescriptive claims, while
 // allowing the lifter's own observations about a movement or discomfort.
 const sensitive = [

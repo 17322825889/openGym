@@ -2598,6 +2598,7 @@ export default {
   'Allow': 'السماح',
   'Allowed {0}': 'تم السماح في {0}',
   'Anything you type to the Coach': 'كل ما تكتبه للمدرب',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'يتلقى المدرب ملاحظات التدريب التي أكّدتها وتواريخ أي تمارين سُجّلت معها.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'يمكنك تغيير رأيك في أي وقت من قائمة المدرب، ضمن مشاركة البيانات مع الذكاء الاصطناعي.',
   'Nothing allowed yet': 'لم يُسمح بشيء بعد',
   'Okay, nothing was sent.': 'حسنًا، لم يُرسل أي شيء.',

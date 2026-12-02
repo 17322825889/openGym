@@ -15,7 +15,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { DAYN } from '../lib/format.js'
 import { EXDB } from '../lib/exercises.js'
-import { emptyCoach, coachAvailable, hasConsent, CONSENT_VERSION, CATEGORY_TEXT, appendChat, defaultTrainingDays } from '../lib/coach.js'
+import { emptyCoach, coachAvailable, hasConsent, CONSENT_VERSION, CATEGORY_TEXT, appendChat, defaultTrainingDays, memoryDisclosure } from '../lib/coach.js'
 import { requestPlan, disclosure, JOB_ERRORS, isDeclined, coachVia } from '../lib/coach-api.js'
 import { consentTarget, allowAi } from '../lib/coach-consent.js'
 import { OptionalRows } from '../components/CoachSees.jsx'
@@ -269,6 +269,7 @@ function Choice({ on, icon, title, sub, onClick }) {
 function Consent({ onAgree, onDecline }) {
   const config = useStore(s => s.config)
   const [info, setInfo] = useState(null)
+  const memory = memoryDisclosure(coachVia(), info?.categories)
   useEffect(() => { disclosure().then(setInfo).catch(() => {}) }, [])
   const who = info?.payer === 'you'
     ? t('Sent straight to {0} with your own API key. You pay for every request.', info.host || info.providerLabel)
@@ -280,6 +281,7 @@ function Consent({ onAgree, onDecline }) {
     <div className="ob-sub" style={{ marginTop: 0 }}>{t('What it reads')}</div>
     <div className="ob-consent">
       {(info?.categories || Object.keys(CATEGORY_TEXT)).map(k => {
+        if (k === 'longTermMemory') return null // Detailed alongside the provider below.
         const [title, sub] = CATEGORY_TEXT[k]?.() || [k, '']
         return <div key={k} className="ob-consent-row"><Icon name="check" /><div><b>{title}</b><span>{sub}</span></div></div>
       })}
@@ -288,6 +290,7 @@ function Consent({ onAgree, onDecline }) {
     <div className="ob-consent"><OptionalRows /></div>
     <div className="ob-fine">
       <div>{who}</div>
+      {memory && <div>{memory}</div>}
       <div>{t('Your name, your sign-in details and everything else about your account stay here. Other people’s data is never included.')}</div>
       <div style={{ color: 'var(--yellow)' }}>{t('The Coach is not a doctor or a physiotherapist. If something hurts, ask a professional.')}</div>
     </div>

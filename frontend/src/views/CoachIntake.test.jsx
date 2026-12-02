@@ -14,7 +14,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachIntake from './CoachIntake.jsx'
-import { requestPlan, disclosure } from '../lib/coach-api.js'
+import { requestPlan, disclosure, coachVia } from '../lib/coach-api.js'
 import { CONSENT_VERSION, CATEGORY_TEXT } from '../lib/coach.js'
 import { setLang } from '../lib/i18n.js'
 import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.js'
@@ -54,7 +54,7 @@ vi.mock('../lib/coach-api.js', () => ({
   disclosure: vi.fn(() => Promise.resolve(null)),
   JOB_ERRORS: { busy: 'the app’s busy line' },
   ensureAiConsent: vi.fn(() => Promise.resolve(true)),
-  coachVia: () => 'server',
+  coachVia: vi.fn(() => 'server'),
   isDeclined: e => e?.code === 'declined',
 }))
 vi.mock('../coach.css', () => ({}))
@@ -73,6 +73,7 @@ beforeEach(() => {
   mocks.nav.mockReset(); mocks.toast.mockReset()
   vi.mocked(requestPlan).mockReset().mockResolvedValue({})
   vi.mocked(disclosure).mockReset().mockResolvedValue(null)
+  vi.mocked(coachVia).mockReturnValue('server')
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
@@ -223,18 +224,22 @@ describe('CoachIntake — the consent screen', () => {
   })
 
   it('lists the built-in categories first, then whatever the server says actually goes', async () => {
+    vi.mocked(coachVia).mockReturnValue('device')
     vi.mocked(disclosure).mockResolvedValue({ categories: ['plan', 'prefs'], providerLabel: 'Anthropic', payer: 'you', host: 'api.anthropic.com' })
     mount()
     expect(all('.ob-consent-row')).toHaveLength(5)                       // CATEGORY_TEXT, before the call lands
     await settle()
     expect(all('.ob-consent-row')).toHaveLength(2)
     expect(host.textContent).toContain('Sent straight to api.anthropic.com with your own API key')
+    expect(host.textContent).not.toContain('confirmed training memories')
   })
 
   it('names the instance owner as the payer when the server is the one calling', async () => {
-    vi.mocked(disclosure).mockResolvedValue({ categories: ['plan'], providerLabel: 'Anthropic', payer: 'instance' })
+    vi.mocked(disclosure).mockResolvedValue({ categories: ['plan', 'longTermMemory'], providerLabel: 'Anthropic', payer: 'instance' })
     mount(); await settle()
     expect(host.textContent).toContain('Sent to Anthropic, running on this server under the instance owner')
+    expect(host.textContent.match(/your confirmed training memories and any workout dates recorded with them/g)).toHaveLength(1)
+    expect(host.textContent).not.toContain('longTermMemory')
   })
 
   it('names the provider when the phone pays but there is no host to name', async () => {
@@ -261,6 +266,7 @@ describe('CoachIntake — the consent screen', () => {
     vi.mocked(disclosure).mockResolvedValue({ categories: ['plan', 'sleep'], providerLabel: 'x', payer: 'instance' })
     mount(); await settle()
     expect(all('.ob-consent-row').map(r => r.querySelector('b').textContent)).toEqual(['Your plan', 'sleep'])
+    expect(host.textContent).not.toContain('confirmed training memories')
   })
 
   it('names every category in the app’s language', async () => {

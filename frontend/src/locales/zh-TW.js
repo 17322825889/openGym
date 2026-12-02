@@ -2536,6 +2536,7 @@ export default {
   'Allow': '允許',
   'Allowed {0}': '{0} 已允許',
   'Anything you type to the Coach': '你傳給教練的所有內容',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': '教練會收到你已確認的訓練記憶，以及這些記憶中記錄的訓練日期（如有）。',
   'Change your mind anytime under AI data sharing in the Coach menu.': '隨時都能改變主意：在教練選單的「AI 資料分享」裡。',
   'Nothing allowed yet': '還沒有允許任何服務',
   'Okay, nothing was sent.': '好的，什麼都沒傳送。',

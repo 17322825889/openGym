@@ -55,7 +55,8 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 const click = async el => { await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) }) }
-const server = consentTarget({ provider: 'gemini', host: 'generativelanguage.googleapis.com' }, 'server')
+const server = consentTarget({ provider: 'gemini', host: 'generativelanguage.googleapis.com',
+  categories: ['plan', 'training', 'bodyweight', 'profile', 'prefs', 'longTermMemory'] }, 'server')
 const device = consentTarget({ provider: 'compatible', host: 'openrouter.ai' }, 'device')
 
 describe('asking', () => {
@@ -66,6 +67,7 @@ describe('asking', () => {
     expect(text).toContain('Send your training to Google Gemini?')
     expect(text).toContain('through your openGym server to Google Gemini')
     expect(text).toContain('your server’s admin picked')
+    expect(text).toContain('your confirmed training memories and any workout dates recorded with them')
     for (const line of ['Your plan', 'Your workouts', 'Your body weight', 'Your answers to the Coach', 'Your unit and language', 'Anything you type to the Coach']) expect(text).toContain(line)
     expect(text).not.toMatch(/—/)
     await click(button('Allow'))
@@ -77,8 +79,19 @@ describe('asking', () => {
     let p
     await act(async () => { p = askAiConsent(device) })
     expect(host.textContent).toContain('this device sends this straight to openrouter.ai')
+    expect(host.textContent).not.toContain('confirmed training memories')
     await click(button('Not now'))
     await expect(p).resolves.toBe(false)
+  })
+
+  it('omits memory for a server that explicitly lists only the earlier categories', async () => {
+    const target = consentTarget({ provider: 'gemini', categories: ['training'] }, 'server')
+    let answer
+    await act(async () => { answer = askAiConsent(target) })
+    expect(host.textContent).toContain('Your workouts')
+    expect(host.textContent).not.toContain('confirmed training memories')
+    await click(button('Not now'))
+    await expect(answer).resolves.toBe(false)
   })
 
   it('a sheet closed any other way (swiped down, the backdrop) is a "not now", not a hang', async () => {

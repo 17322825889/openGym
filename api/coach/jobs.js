@@ -423,6 +423,16 @@ async function distill({ job, input, provider, providerOptions }, signal) {
   else console.warn('coach memory: distillation failed', result.errorClass);
 }
 
+function confirmedMemories(uid) {
+  try {
+    return listMemory(uid, 'confirmed').items;
+  } catch {
+    // An unreadable optional archive must not block coaching or be overwritten here.
+    console.warn('coach memory: archive unavailable for context');
+    return [];
+  }
+}
+
 async function execute(job) {
   patchUser(job.uid, { current: { id: job.id, kind: job.kind, state: 'running', startedAt: job.startedAt } });
 
@@ -452,6 +462,7 @@ async function execute(job) {
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
+    memories: confirmedMemories(job.uid),
     kind: job.kind,
     intake: job.intake,
     note: job.note,

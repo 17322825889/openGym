@@ -4016,15 +4016,15 @@ paths:
                       provider and host before the first request.
                   categories:
                     type: array
-                    items: { type: string, enum: [plan, training, bodyweight, profile, prefs] }
-                    description: The data categories a job may send. Nothing else ever is.
+                    items: { type: string, enum: [plan, training, bodyweight, profile, prefs, longTermMemory] }
+                    description: Data categories used by the server Coach. Long-term memory includes only confirmed training observations and their recorded evidence dates.
                   version: { type: integer, description: Disclosure version the consent is recorded against. }
               example:
                 provider: anthropic
                 providerLabel: Claude
                 host: api.anthropic.com
-                categories: [plan, training, bodyweight, profile, prefs]
-                version: 1
+                categories: [plan, training, bodyweight, profile, prefs, longTermMemory]
+                version: 2
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/coach/memory:

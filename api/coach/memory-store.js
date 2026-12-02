@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { atomicWrite } from '../durable.js';
-import { validDate, memoryTextError } from './core/memory-fields.js';
+import { memoryEvidenceError, memoryTextError } from './core/memory-fields.js';
 
 const dir = path.join(process.env.DATA_DIR || '/data', 'coach');
 const LIMIT = 100;
@@ -48,8 +48,8 @@ function fields(input, source) {
   const error = memoryTextError(input.category, text);
   if (error) invalid(error);
   const evidence = input.evidence === undefined ? [] : input.evidence;
-  if (!Array.isArray(evidence) || evidence.length > 10 || !evidence.every(validDate)) invalid('invalid evidence dates');
-  if (source !== 'manual' && !evidence.length) invalid('training evidence required');
+  const evidenceError = memoryEvidenceError(evidence, source);
+  if (evidenceError) invalid(evidenceError);
   return { category: input.category, text, evidence: [...new Set(evidence)].sort() };
 }
 function findItem(items, id) {

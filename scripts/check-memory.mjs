@@ -8,13 +8,14 @@ const checks = [
   [root, ['scripts/build-coach-assets.mjs', '--check']],
   [root, ['scripts/build-api-docs.mjs', '--check']],
   [root, ['--test', 'api/test/coach-memory.test.js', 'api/test/coach-memory-distill.test.js',
-    'api/test/coach-memory-privacy.test.js', 'api/test/coach-schemas.test.js',
+    'api/test/coach-memory-privacy.test.js', 'api/test/coach-memory-payload.test.js', 'api/test/coach-schemas.test.js',
     'api/test/prompts.test.js', 'api/test/payload.test.js', 'api/test/payload-bounds.test.js',
-    'api/test/review-window.test.js', 'api/test/openapi-routes.test.js']],
+    'api/test/review-window.test.js', 'api/test/routes.test.js', 'api/test/openapi-routes.test.js']],
   [frontend, ['scripts/check-locales.mjs']],
   [frontend, ['scripts/check-source-strings.mjs', '--strict']],
   [frontend, ['node_modules/vitest/vitest.mjs', 'run', 'src/lib/coach-api.consent.test.js',
-    'src/lib/coach-api.schedule.test.js', 'src/lib/coach-parity.test.js', 'src/views/CoachChat.no-coach.test.jsx']]
+    'src/lib/coach-api.schedule.test.js', 'src/lib/coach-parity.test.js', 'src/views/CoachChat.no-coach.test.jsx',
+    'src/components/CoachConsentSheet.test.jsx', 'src/components/CoachActions.test.jsx', 'src/views/CoachIntake.test.jsx']]
 ];
 
 for (const [cwd, args] of checks) {

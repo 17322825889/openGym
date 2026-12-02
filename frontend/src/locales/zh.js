@@ -2543,6 +2543,7 @@ export default {
   'Allow': '允许',
   'Allowed {0}': '{0} 已允许',
   'Anything you type to the Coach': '你发给教练的所有内容',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': '教练会收到你已确认的训练记忆，以及这些记忆中记录的训练日期（如有）。',
   'Change your mind anytime under AI data sharing in the Coach menu.': '随时可以改主意：在教练菜单的“AI 数据共享”里。',
   'Nothing allowed yet': '还没有允许任何服务',
   'Okay, nothing was sent.': '好的，什么都没发送。',

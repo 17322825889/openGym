@@ -2563,6 +2563,7 @@ export default {
   'Allow': 'Erlauben',
   'Allowed {0}': 'Erlaubt am {0}',
   'Anything you type to the Coach': 'Alles, was du dem Coach schreibst',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Der Coach erhält deine bestätigten Trainingsnotizen und gegebenenfalls die Datumsangaben der zugehörigen Trainingseinheiten.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Du kannst es dir jederzeit anders überlegen: im Coach-Menü unter KI-Datenfreigabe.',
   'Nothing allowed yet': 'Noch nichts erlaubt',
   'Okay, nothing was sent.': 'Okay, nichts wurde gesendet.',

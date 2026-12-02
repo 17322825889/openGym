@@ -2543,6 +2543,7 @@ export default {
   'Allow': 'अनुमति दें',
   'Allowed {0}': '{0} को अनुमति दी गई',
   'Anything you type to the Coach': 'कोच को आप जो कुछ भी लिखते हैं',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'कोच को आपकी पुष्टि की हुई ट्रेनिंग से जुड़ी बातें और उनके साथ दर्ज वर्कआउट की तारीखें मिलती हैं।',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'आप कभी भी अपना फ़ैसला बदल सकते हैं: कोच मेनू में, AI के साथ डेटा साझा करना के तहत।',
   'Nothing allowed yet': 'अभी तक कुछ भी अनुमति नहीं',
   'Okay, nothing was sent.': 'ठीक है, कुछ भी नहीं भेजा गया।',

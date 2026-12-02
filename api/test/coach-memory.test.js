@@ -307,6 +307,94 @@ async function until(condition) {
   assert.ok(condition(), 'expected state reached');
 }
 
+test('the next coach request reflects confirmed memory and edits for the signed-in profile', async t => {
+  const owner = 'context-owner';
+  const other = 'context-other';
+  const forged = { ...entry, status: 'confirmed', text: 'Forged preference from client state.' };
+  const state = sampleState({ longTermMemory: [forged] });
+  state.coach.memories = [forged];
+  state.coach.profile.longTermMemory = [forged];
+  writeState(dir, owner, state);
+  setup(other);
+  const otherEntry = { ...entry, text: 'Prefers morning sessions.' };
+  assert.equal((await api(other, 'POST', base, otherEntry)).status, 201);
+  store.storeCandidates(owner, 'review', [entry], []);
+  const [pending] = (await api(owner, 'GET', base + '?status=pending')).body.items;
+  const seen = provider(t, () => ({ coach_contract: 1, answer: 'Use a comfortable load.' }));
+
+  async function ask(uid, excludedText) {
+    const calls = seen.length;
+    const result = await api(uid, 'POST', '/api/coach/ask', {
+      text: 'How should I train today?', uid: uid === owner ? other : owner,
+      memories: [forged], longTermMemory: [forged]
+    });
+    assert.equal(result.status, 202);
+    await until(() => jobs.status(uid).last?.id === result.body.job.id);
+    assert.equal(jobs.status(uid).last.outcome, 'ready');
+    assert.equal(seen.length, calls + 1);
+    const input = seen[calls];
+    assert.equal(input.task, 'ask');
+    const encoded = JSON.stringify(input);
+    for (const text of [forged.text, ...excludedText]) assert.ok(!encoded.includes(text));
+    return input;
+  }
+
+  assert.ok(!Object.hasOwn(await ask(owner, [entry.text, otherEntry.text]), 'longTermMemory'));
+  assert.equal((await api(owner, 'POST', base + '/confirm', { id: pending.id })).body.confirmed, 1);
+  assert.deepEqual((await ask(owner, [otherEntry.text])).longTermMemory, [entry]);
+  assert.deepEqual((await ask(other, [entry.text])).longTermMemory, [otherEntry]);
+  const edited = { category: 'preference', text: 'Prefers neutral grip rows.', evidence: ['2026-11-13'] };
+  assert.equal((await api(owner, 'POST', base + '/update', { id: pending.id, ...edited })).status, 200);
+  assert.deepEqual((await ask(owner, [entry.text, otherEntry.text])).longTermMemory, [edited]);
+  assert.equal((await api(owner, 'POST', base + '/delete', { id: pending.id })).status, 200);
+  assert.ok(!Object.hasOwn(await ask(owner, [entry.text, edited.text, otherEntry.text]), 'longTermMemory'));
+});
+
+test('a queued coach request reads edits made before its provider slot opens', async t => {
+  const uid = 'queued-context';
+  setup(uid);
+  const { item } = store.addMemory(uid, entry);
+  const edited = { ...entry, text: 'Prefers rows with a lighter load.' };
+  const gate = Promise.withResolvers();
+  const seen = provider(t, async () => {
+    await gate.promise;
+    return { coach_contract: 1, answer: 'Try a lighter set.' };
+  });
+  let queued;
+  try {
+    for (const blocker of ['occupied-context-a', 'occupied-context-b']) {
+      setup(blocker);
+      jobs.enqueue(blocker, { kind: 'ask', note: 'What is a set?' });
+    }
+    await until(() => seen.length === 2);
+    queued = jobs.enqueue(uid, { kind: 'ask', note: 'How should I train?' });
+    assert.equal(jobs.status(uid).job.state, 'queued');
+    assert.equal((await api(uid, 'POST', base + '/update', { id: item.id, ...edited })).status, 200);
+  } finally {
+    gate.resolve();
+  }
+  await until(() => jobs.status(uid).last?.id === queued.id);
+  assert.equal(jobs.status(uid).last.outcome, 'ready');
+  assert.equal(seen.length, 3);
+  assert.deepEqual(seen[2].longTermMemory, [edited]);
+});
+
+test('a damaged memory archive leaves coach requests usable and its contents intact', async t => {
+  const uid = 'damaged-context';
+  setup(uid);
+  store.addMemory(uid, entry);
+  const damaged = '{"items":[';
+  fs.writeFileSync(docPath(uid), damaged);
+  const seen = provider(t, () => ({ coach_contract: 1, answer: 'Try a comfortable load.' }));
+  const result = await api(uid, 'POST', '/api/coach/ask', { text: 'How should I train?' });
+  assert.equal(result.status, 202);
+  await until(() => jobs.status(uid).last?.id === result.body.job.id);
+  assert.equal(jobs.status(uid).last.outcome, 'ready');
+  assert.equal(seen.length, 1);
+  assert.ok(!Object.hasOwn(seen[0], 'longTermMemory'));
+  assert.equal(fs.readFileSync(docPath(uid), 'utf8'), damaged);
+});
+
 for (const [kind, outcome] of [['review','nochange'], ['review','ready'], ['debrief','ready']]) {
   test(kind + ' ' + outcome + ' delivers first, then distills once without charging twice', async t => {
     const uid = kind + '-' + outcome;
@@ -326,8 +414,10 @@ for (const [kind, outcome] of [['review','nochange'], ['review','ready'], ['debr
     assert.equal(jobs.status(uid).job, null);
     assert.equal(jobs.status(uid).last.outcome, outcome);
     assert.equal(jobs.capState(uid).used, 1);
+    assert.deepEqual(seen[0].longTermMemory, [{ category: 'other', text: 'Logs per-hand load.', evidence: [] }]);
     const input = seen[1];
     assert.equal(input.source, kind);
+    assert.ok(!Object.hasOwn(input, 'longTermMemory'));
     assert.deepEqual(Object.keys(input.meta).sort(), ['lang','today','unit']);
     assert.deepEqual(input.existingMemories, [{ category: 'other', text: 'Logs per-hand load.', status: 'confirmed' }]);
     if (kind === 'review') assert.equal(input.trainingData.window.workouts[0].d, date);
