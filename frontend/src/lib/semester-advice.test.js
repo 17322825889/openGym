@@ -1,0 +1,47 @@
+import { expect, it } from 'vitest'
+import { build } from '../../../api/coach/core/payload.js'
+import { semesterDays, previewSemester, applySemester } from './semester-advice.js'
+import { buildSessionEntries } from './session-start.js'
+const day = '2026-12-02'
+const period = (type, start, end) => ({ type, start, end, note: 'private note' })
+const make = () => ({
+  unit: 'kg', workouts: [], routines: [{ id: 'r', name: 'Upper', ex: [{ id: '0025', weight: 55, reps: 10, sets: 3 }] }],
+  dayPlan: {}, week: { 3: ['r'] }, reminder: { tz: 'Asia/Shanghai' },
+  semesterPeriods: { a: period('exam', '2026-11-30', day), b: period('competition', day, day),
+    c: period('busy', '2026-12-16', '2026-12-17'), d: period('holiday', '2026-12-17', '2026-12-20'),
+    e: period('exam', '2026-11-20', '2026-12-01') }
+})
+it.each(['create', 'review'])('passes only intersecting types and dates to %s', kind => {
+  const S = make()
+  const opts = { handle: 'test', kind, now: Date.parse('2026-12-01T18:00:00Z') }
+  const p = build(S, opts)
+  expect(p.meta.today).toBe(day)
+  expect(p.semesterPeriods.map(x => x.type)).toEqual(['exam', 'competition', 'busy'])
+  expect(JSON.stringify(p)).not.toContain('private note')
+  delete S.semesterPeriods
+  expect(build(S, opts)).not.toHaveProperty('semesterPeriods')
+})
+it('previews without writing, confirms once, changes only the selected session', () => {
+  const S = make()
+  const before = structuredClone(S)
+  expect(semesterDays(S, day)[0].labels).toBe('考试周、比赛周')
+  const p = previewSemester(S, day, 'r', day)
+  expect(p.changes[0]).toMatchObject({ before: 3, after: 2 })
+  expect(S).toEqual(before)
+  expect(applySemester(S, p, day)).toBe(true)
+  expect(applySemester(S, p, day)).toBe(false)
+  for (const [d, count] of [[day, 2], ['2026-12-09', 3]]) {
+    expect(buildSessionEntries({ ...S, active: { d } }, S.routines[0])[0].sets.filter(s => !s.warmup)).toHaveLength(count)
+  }
+  expect(S.routines).toEqual(before.routines)
+  expect(S.week).toEqual(before.week)
+})
+it('rejects a stale preview when the session or underlying period changes', () => {
+  const S = make()
+  const p = previewSemester(S, day, 'r', day)
+  S.routines[0].ex[0].sets = 4
+  expect(applySemester(S, p, day)).toBe(false)
+  S.semesterPeriods = {}
+  expect(applySemester(S, p, day)).toBe(false)
+  expect(S.sessionTargets).toBeUndefined()
+})

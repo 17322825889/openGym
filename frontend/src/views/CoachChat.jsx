@@ -50,6 +50,9 @@ import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui
 import '../coach.css'
 import { isoRun } from '../lib/bidi.js'
 
+import { semesterDays } from '../lib/semester-advice.js'
+import SemesterAdvice from '../components/SemesterAdvice.jsx'
+
 export default function CoachChat() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -244,6 +247,7 @@ export default function CoachChat() {
     </div>
 
     <div className="msgs">
+      {ready && <SemesterAdvice S={S} update={update} />}
       <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
 
       {(coach.chat || []).map(m => <Message key={m.id} m={m} S={S} profile={coach.profile} openSheet={openSheet} />)}
@@ -388,6 +392,7 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
     <div className="pcard">
       <div className="pcard-hd">
         <div className="pcard-eyebrow">{p.iteration > 1 ? t('Revision {0}', p.iteration) : t('Your plan')}</div>
+        {!!semesterDays(S).length && <p className="small muted">此卡片用于常规计划。只调整某一天时，请使用上方「学期训练建议」。</p>}
         <h2 className="pcard-h">{b.name || t('Coach plan')}</h2>
         {!!b.summary && <p className="pcard-sum">{b.summary}</p>}
         {!!b.basedOn && <p className="pcard-sum" style={{ fontSize: 'var(--fs-footnote)' }}>{b.basedOn}</p>}
@@ -471,6 +476,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     <div className="pcard">
       <div className="pcard-hd">
         <div className="pcard-eyebrow">{t('Suggestions')}</div>
+        {!!semesterDays(S).length && <p className="small muted">此卡片用于常规计划。只调整某一天时，请使用上方「学期训练建议」。</p>}
         <h2 className="pcard-h">{tn('{0} suggestion', '{0} suggestions', marked.changes.length)}</h2>
         {!!marked.summary && <p className="pcard-sum">{marked.summary}</p>}
         {!!marked.evidence?.sessions && <p className="pcard-sum" style={{ fontSize: 'var(--fs-footnote)' }}>

@@ -90,3 +90,7 @@ A `week` change names **exactly one** routine (or `"rest"` / `null`) and **repla
 Only one `programme` change per review. Its targets name exercises of the plan (`exId`, with `routineId` when the same exercise is in several routines and only one should change); a new programme runs over the plan's own schedule and starts when the lifter starts it.
 
 `weight` may only appear on an exercise you are **adding** or **swapping in** — never for something they already train. Fill `before` with the current value so the app can show a real before/after.
+
+## Semester schedule
+
+When `semesterPeriods` is present, identify the overlapping dates in the user's language and explain your advice in the visible summary (or reading for nochange). Exams and competition warrant a concrete temporary reduction, e.g. one fewer working set on the affected date. For holidays and busy days consider stated availability; do not invent free time. Combine overlapping constraints once. State which dates are outside the adjustment. Use the date-specific semester preview for a temporary reduction. Do not encode a temporary request as a permanent routine, progression, or weekly schedule edit. In a review based only on a temporary constraint, return nochange with the dated advice in reading. In a new plan keep the normal weekly baseline, with the temporary exception explained separately. If the exact requested one-off change cannot be represented, give dated advice only and say what can be applied.

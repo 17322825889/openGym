@@ -86,7 +86,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         const job = jobs.enqueue(user.id, {
           kind: 'create',
           intake: body.intake || null,
-          lang: body.lang,
+          lang: body.lang, timeZone: body.timeZone,
           refine: body.refine ? String(body.refine).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null
         });
         json(res, 202, { job });
@@ -99,7 +99,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'review',
-          lang: body.lang,
+          lang: body.lang, timeZone: body.timeZone,
           note: body.note ? String(body.note).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
           vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null
         });

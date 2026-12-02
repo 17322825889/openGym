@@ -22,3 +22,23 @@ export function listPeriods(map, day) {
   return Object.entries(map || {}).filter(([, p]) => validPeriod(p) && (!day || (p.start <= day && day <= p.end)))
     .sort(([id, a], [other, b]) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || id.localeCompare(other))
 }
+
+export function offsetDay(day, offset) {
+  const date = new Date(day + 'T12:00:00Z')
+  date.setUTCDate(date.getUTCDate() + offset)
+  return date.toISOString().slice(0, 10)
+}
+
+export function semesterWindow(map, today) {
+  const end = offsetDay(today, 14)
+  return listPeriods(map).filter(([, p]) => p.start <= end && p.end >= today)
+    .map(([, { type, start, end }]) => ({ type, start, end }))
+}
+
+export function semesterToday(now, tz) {
+  try {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  } catch {
+    return new Date(now).toISOString().slice(0, 10)
+  }
+}

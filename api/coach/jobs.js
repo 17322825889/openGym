@@ -261,6 +261,7 @@ export function enqueue(uid, opts) {
     // proposal for this workout from one for a workout that has ended).
     focus: opts.kind === 'adapt' && opts.focus && typeof opts.focus === 'object' ? { entry: opts.focus.entry, reason: opts.focus.reason } : null,
     activeId: opts.kind === 'adapt' && typeof opts.activeId === 'string' ? opts.activeId.slice(0, 64) : null,
+    timeZone: typeof opts.timeZone === 'string' ? opts.timeZone.slice(0, 80) : undefined,
     lang: payloadLib.langTag(opts.lang),              // the language the app was showing (#303)
     state: 'queued',
     startedAt: Date.now()
@@ -377,6 +378,7 @@ async function execute(job) {
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
     kind: job.kind,
+    timeZone: job.timeZone,
     intake: job.intake,
     note: job.note,
     refine: job.refine,

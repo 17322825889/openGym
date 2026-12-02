@@ -10,6 +10,7 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
+import { semesterToday, semesterWindow } from './semester-periods.js';
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
@@ -638,6 +639,14 @@ export function build(S, opts = {}) {
     coachProfile: profile && typeof profile === 'object' ? cleanProfile(profile) : null,
     plan: cleanPlan(S, now)
   };
+  if (S.semesterPeriods && (p.task === 'create' || p.task === 'review')) {
+    const today = semesterToday(now, opts.timeZone || S.reminder?.tz)
+    const periods = semesterWindow(S.semesterPeriods, today)
+    if (periods.length) {
+      p.meta.today = today
+      p.semesterPeriods = periods
+    }
+  }
   // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
   // loading, this month's challenges. Each only when there is something in it; a debrief reads
   // one session and gets none of it.
