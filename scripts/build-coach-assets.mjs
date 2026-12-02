@@ -21,6 +21,7 @@
  * phone under Vite, and neither `fs.readFileSync` nor a `?raw` import works in both. A plain
  * ES module does. The .md files stay the thing you edit.
  */
+import { accessoriesOf } from '../frontend/src/lib/equipment-accessories.js';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -49,7 +50,7 @@ const outputs = [];
   } catch { /* no catalogue checked out: keep EXDB's order */ }
   const rank = e => (LATE.has(e.cat) ? 2 : classic.size && !classic.has(e.id) ? 1 : 0);
   const ranked = EXDB.map((e, i) => [rank(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const index = ranked.map(([, , e]) => ({ id: e.id, n: e.n, bp: e.bp, tg: e.tg, eq: e.eq, ...(e.mk && e.mk !== 'none' ? { mk: e.mk } : {}) }));
+  const index = ranked.map(([, , e]) => ({ id: e.id, n: e.n, bp: e.bp, tg: e.tg, eq: e.eq, ...(accessoriesOf(e).length ? { needs: accessoriesOf(e) } : {}), ...(e.mk && e.mk !== 'none' ? { mk: e.mk } : {}) }));
   // Where the newer lifts and the late group start, so the slice can spread its picks over each
   // group instead of taking a catalogue prefix (#829).
   const startOf = r => { const at = ranked.findIndex(x => x[0] >= r); return at < 0 ? index.length : at; };

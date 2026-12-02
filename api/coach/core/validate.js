@@ -22,7 +22,7 @@ import { libraryHas, libraryName, equipmentAllows, isDumbbellLift, machineAllows
 // instead of the plan arriving with a machine they do not own.
 // Someone who owns no dumbbells (ctx.noDumbbells) is held to it even with no equipment stated, and
 // so is a gym that lists its machines (ctx.machines, library.js gymMachines).
-const offEquipment = (ctx, id) => libraryHas(id) && !(ctx.offered && ctx.offered.has(id))
+const offEquipment = (ctx, id) => ctx.strictEquipment ? !ctx.offered?.has(id) : libraryHas(id) && !(ctx.offered && ctx.offered.has(id))
   && ((!!ctx.equipment?.length && !equipmentAllows(ctx.equipment, id)) || (ctx.noDumbbells === true && isDumbbellLift(id))
     || !machineAllows(ctx.machines, id));
 const OFF_EQUIPMENT = (where, id) => `${where} "${id}" needs equipment the user does not have — use an exercise from the library provided in the payload`;

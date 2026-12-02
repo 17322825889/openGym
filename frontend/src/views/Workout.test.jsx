@@ -2432,6 +2432,13 @@ describe('the plan line', () => {
   })
   const line = () => container.querySelector('.planline')?.textContent
 
+  it('shows actual semester work rows alongside baseline and excludes warm-ups', async () => {
+    await mount([planned({ planned: { sets: 4, reps: 10 },
+      sessionTarget: { id: 'semester:2026-12-02:pull', by: '学期安排' },
+      sets: [{ warmup: true, phase: 'warmup', r: 5, w: 0 }, { r: 10, w: 0 }] })])
+    expect(line()).toBe('本次 1 个工作组 · 常规计划 4 组')
+  })
+
   it('shows the plan quietly when the rows are the plan', async () => {
     await mount([planned()])
     expect(line()).toBe('Plan: 2 × 10')

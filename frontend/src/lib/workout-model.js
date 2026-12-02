@@ -19,6 +19,13 @@ export function phaseForSet(set, fallback = 'work') {
   return source.warmup === true ? 'warmup' : normalizedPhase(undefined, fallback)
 }
 
+export function semesterSetLabel(entry) {
+  if (!entry.semesterAdjusted && !entry.sessionTarget?.id?.startsWith('semester:')) return ''
+  const count = entry.sets.filter(row => !isWarmupRow(row)).length
+  const baseline = entry.planned?.sets
+  return '本次 ' + count + ' 个工作组' + (baseline ? ' · 常规计划 ' + baseline + ' 组' : '')
+}
+
 export function isWarmupRow(set) {
   return phaseForSet(set) === 'warmup'
 }

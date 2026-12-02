@@ -4661,3 +4661,20 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
+
+/* Semester periods in the plan and week strip. */
+.semester-card summary{list-style:none;cursor:pointer;min-height:44px;gap:10px}
+.semester-card summary::-webkit-details-marker{display:none}
+.semester-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--acc-soft);color:var(--acc-ink)}
+.semester-chevron{display:inline-flex;color:var(--label-2)}
+.semester-card[open] .semester-chevron{transform:rotate(180deg)}
+.semester-form,.semester-form label,.semester-info{display:grid;gap:6px;min-width:0}
+.semester-form{gap:14px;margin:14px 0}
+.semester-form label{font-size:var(--fs-subhead);color:var(--label-2)}
+.semester-form .field{width:100%;min-width:0;box-sizing:border-box;background:var(--surface-2);color:var(--label)}
+.semester-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px}
+.semester-item{padding:12px 0;border-top:1px solid var(--sep)}
+.semester-info{justify-items:start;overflow-wrap:anywhere}
+.semester-item .iconbtn{flex:none}
+.semester-week-label{display:block;max-width:100%;font-size:var(--fs-caption);line-height:1.2;color:var(--acc-ink);overflow-wrap:anywhere}
+.semester-today{display:flex;align-items:center;gap:6px;margin-block:8px;color:var(--acc-ink)}

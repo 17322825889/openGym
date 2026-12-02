@@ -10,6 +10,7 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
+import { endedForReview, semesterToday, semesterWindow } from './semester-periods.js';
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
@@ -662,6 +663,21 @@ export function build(S, opts = {}) {
     coachProfile: profile && typeof profile === 'object' ? cleanProfile(profile) : null,
     plan: cleanPlan(S, now)
   };
+  if (S.semesterPeriods && (p.task === 'create' || p.task === 'review')) {
+    const today = semesterToday(now, opts.timeZone || S.reminder?.tz)
+    if (p.task === 'review') {
+      const ended = endedForReview(S.semesterPeriods, today)
+      if (ended.length) {
+        p.meta.today = today
+        p.endedSemesterPeriods = ended.map(([, { type, start, end }]) => ({ type, start, end }))
+      }
+    }
+    const periods = semesterWindow(S.semesterPeriods, today)
+    if (periods.length) {
+      p.meta.today = today
+      p.semesterPeriods = periods
+    }
+  }
   const memories = memoriesForPayload(opts.memories);
   if (memories.length) p.longTermMemory = memories;
   // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
@@ -691,6 +707,16 @@ export function build(S, opts = {}) {
   // are filtering the app with is the better answer than "everything".
   if (p.coachProfile && !p.coachProfile.equipment.length) {
     p.coachProfile.equipment = cleanProfile({ equipment: activeEquipment(S) }).equipment;
+  }
+  if (p.task === 'create') {
+    const gym = S.equipFilterOn && list(S.equipProfiles).find(g => g?.id === S.activeEquipId)
+    const selected = ['dorm', 'campus'].includes(opts.intake?.campusTemplate) ? opts.intake : gym
+    if (selected && ['dorm', 'campus'].includes(selected.campusTemplate)) {
+      p.strictEquipment = true
+      p.coachProfile ??= cleanProfile({})
+      p.coachProfile.equipment = cleanProfile({ equipment: selected.equipment }).equipment
+      if (!p.coachProfile.equipment.includes('body weight')) p.coachProfile.equipment.push('body weight')
+    }
   }
   // Owning no dumbbells (the app's switch) wins over an equipment answer that lists them: they go
   // from what the model is told it has, and the validator turns a dumbbell lift away (noDumbbells).
@@ -831,6 +857,15 @@ export function build(S, opts = {}) {
   if (opts.kind !== 'debrief' && opts.kind !== 'adapt') {
     const said = conversation(coach, [opts.note, opts.refine]);
     if (said.length) p.conversation = said;
+  }
+  if (p.strictEquipment) {
+    const have = p.coachProfile.equipment
+    p.library = p.library.filter(ex => {
+      const item = LIB_BY_ID.get(ex.id)
+      return item && (item.eq === 'body weight' || have.includes(item.eq))
+        && (item.needs || []).every(key => have.includes(key))
+        && (!p.machines || !item.mk || p.machines.includes(item.mk))
+    })
   }
   return p;
 }

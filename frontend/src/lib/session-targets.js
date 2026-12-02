@@ -125,7 +125,8 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
     const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
     const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
+    const original = target.id.startsWith('semester:') ? { semesterOriginalRows: e.sets.filter(row => !row.warmup && row.phase !== 'warmup') } : {}
+    return { ...rest, ...original, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })
 }
 

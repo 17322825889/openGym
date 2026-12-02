@@ -8,7 +8,7 @@
 //
 // `?edit=1` reuses every screen as the profile editor: consent is skipped, answers are
 // prefilled, and the last button saves instead of building.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -22,6 +22,9 @@ import { consentTarget, allowAi } from '../lib/coach-consent.js'
 import { OptionalRows } from '../components/CoachSees.jsx'
 import { DEMO } from '../lib/demo.js'
 import { useCoachGate } from '../lib/use-coach-gate.js'
+import CampusEquipmentTemplates from '../components/CampusEquipmentTemplates.jsx'
+import { addCampusGym, campusTemplates } from '../lib/campus-equipment.js'
+import { switchGym } from '../lib/gym-inventory.js'
 import { activeProfile } from '../lib/equipment.js'
 import Icon from '../components/Icon.jsx'
 import { Button, TextArea } from '../components/ui.jsx'
@@ -80,11 +83,15 @@ function IntakeForm({ requiredVersion }) {
   const STEPS = reconsentOnly ? ['consent'] : [...(needConsent ? ['consent'] : []), 'goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras']
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
+  const gym = activeProfile(S)
+  const savedTemplateId = useRef(null)
+  const [template, setTemplate] = useState(null)
   const [p, setP] = useState(() => ({
     goal: null, experience: null, daysPerWeek: 3, preferredDays: defaultTrainingDays(3),
     // A home gym already set up under Settings → Equipment is the best first guess here.
     sessionMin: 60, equipment: (activeProfile(S)?.equipment || []).filter(e => EQUIPMENT.includes(e)), limitations: '', likes: '', dislikes: '', notes: '',
-    ...(S.coach?.profile || {})
+    ...(S.coach?.profile || {}),
+    ...(gym?.campusTemplate ? { equipment: [...gym.equipment] } : {})
   }))
   const set = patch => setP(v => ({ ...v, ...patch }))
 
@@ -124,6 +131,17 @@ function IntakeForm({ requiredVersion }) {
     const profile = { ...p, daysPerWeek: Math.min(7, Math.max(1, p.daysPerWeek ?? 3)) }
     update(s => {
       const c = (s.coach = s.coach || emptyCoach())
+      if (template) {
+        const previous = s.equipProfiles?.find(item => item.id === savedTemplateId.current)
+        const created = previous || addCampusGym(s, template, profile.equipment)
+        if (previous) Object.assign(previous, { campusTemplate: template.id, name: template.name, equipment: [...profile.equipment] })
+        savedTemplateId.current = created.id
+        switchGym(s, created.id)
+        s.equipFilterOn = true
+      } else if (gym?.campusTemplate && s.activeEquipId === gym.id) {
+        const current = s.equipProfiles.find(item => item.id === gym.id)
+        if (current) current.equipment = [...profile.equipment]
+      }
       c.profile = profile
       // The conversation opens with the answers — rendered from the profile, so an edit later
       // is reflected rather than duplicated. One intake line whoever is writing it: a first-timer
@@ -134,7 +152,7 @@ function IntakeForm({ requiredVersion }) {
     if (editing) { toast(t('Saved')); nav('/coach'); return }
     setBusy(true)
     try {
-      await requestPlan(profile)
+      await requestPlan(template || gym?.campusTemplate ? { ...profile, campusTemplate: template?.id || gym.campusTemplate } : profile)
       nav('/coach', { replace: true })
     } catch (e) {
       // The server's refusal is English with its class beside it; the class picks the line.
@@ -228,9 +246,13 @@ function IntakeForm({ requiredVersion }) {
       {key === 'equipment' && <>
         <div className="ob-eyebrow">{t('Equipment')}</div>
         <h1 className="ob-h">{t('What can you train with?')}</h1>
+        {!editing && <CampusEquipmentTemplates selected={template?.id} onSelect={choice => {
+          setTemplate(choice)
+          set({ equipment: [...choice.equipment] })
+        }} />}
         <p className="ob-p">{t('Pick everything you have access to. Leave it empty and the Coach will use the whole library.')}</p>
         <div className="ob-chips">
-          {EQUIPMENT.map(e => <button key={e} className={'chip' + (p.equipment.includes(e) ? ' on' : '')} onClick={() => toggleEq(e)}>{t(e)}</button>)}
+          {[...new Set([...EQUIPMENT, ...campusTemplates.flatMap(item => item.equipment), ...p.equipment])].map(e => <button key={e} className={'chip' + (p.equipment.includes(e) ? ' on' : '')} onClick={() => toggleEq(e)}>{t(e)}</button>)}
         </div>
       </>}
 

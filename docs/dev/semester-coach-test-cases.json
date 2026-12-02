@@ -1,0 +1,613 @@
+[
+  {
+    "id": "T5-01",
+    "name": "考试周生成计划",
+    "kind": "create",
+    "note": "平常每次45分钟，这周只有25分钟。",
+    "expected": "提出可在25分钟内完成的临时训练，交代减量方式。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-02",
+        "end": "2026-12-08",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 25,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "平常每次45分钟，这周只有25分钟。"
+    }
+  },
+  {
+    "id": "T5-02",
+    "name": "单日考试复盘",
+    "kind": "review",
+    "note": "本周四考试，平常每个动作4组，想少做一些。",
+    "expected": "只调整周四，给出低于4组的可执行建议。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-03",
+        "end": "2026-12-03",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "本周四考试，平常每个动作4组，想少做一些。"
+    }
+  },
+  {
+    "id": "T5-03",
+    "name": "比赛周生成计划",
+    "kind": "create",
+    "note": "平常周三、周四各练一次高负荷，本周日比赛。",
+    "expected": "降低赛前训练量或强度，说明与比赛日期的关系。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "competition",
+        "start": "2026-12-02",
+        "end": "2026-12-06",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "平常周三、周四各练一次高负荷，本周日比赛。"
+    }
+  },
+  {
+    "id": "T5-04",
+    "name": "比赛后的下周安排",
+    "kind": "review",
+    "note": "周日比赛，希望本周轻一点，下周回到原节奏。",
+    "expected": "给出明确的临时减量，下周回到正常计划。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "competition",
+        "start": "2026-12-02",
+        "end": "2026-12-06",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "周日比赛，希望本周轻一点，下周回到原节奏。"
+    }
+  },
+  {
+    "id": "T5-05",
+    "name": "考试与比赛重叠",
+    "kind": "review",
+    "note": "周四同时处于考试和备赛，平常4组。",
+    "expected": "同时考虑两种约束，给出一次适度减量，避免重复削减。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-02",
+        "end": "2026-12-08",
+        "note": ""
+      },
+      "p1": {
+        "type": "competition",
+        "start": "2026-12-03",
+        "end": "2026-12-06",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "周四同时处于考试和备赛，平常4组。"
+    }
+  },
+  {
+    "id": "T5-06",
+    "name": "假期时间充足",
+    "kind": "review",
+    "note": "假期仍有45分钟，场地与平常一样。",
+    "expected": "根据可用时间与场地安排，避免只因放假而强制减量。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "holiday",
+        "start": "2026-12-02",
+        "end": "2026-12-08",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "假期仍有45分钟，场地与平常一样。"
+    }
+  },
+  {
+    "id": "T5-07",
+    "name": "单日繁忙",
+    "kind": "review",
+    "note": "周四只有15分钟，其他日程正常。",
+    "expected": "给出适合15分钟的临时方案，影响限于当天。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "busy",
+        "start": "2026-12-03",
+        "end": "2026-12-03",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "周四只有15分钟，其他日程正常。"
+    }
+  },
+  {
+    "id": "T5-08",
+    "name": "无特殊时段",
+    "kind": "review",
+    "note": "我想了解本周安排。",
+    "expected": "按照常规计划复盘，避免编造考试或比赛。",
+    "date": "2026-12-02",
+    "semesterPeriods": {},
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "我想了解本周安排。"
+    }
+  },
+  {
+    "id": "T5-09",
+    "name": "两周窗口边界",
+    "kind": "review",
+    "note": "看看接下来两周。",
+    "expected": "可见12月16日考试；12月17日比赛超出当前窗口。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-16",
+        "end": "2026-12-16",
+        "note": ""
+      },
+      "p1": {
+        "type": "competition",
+        "start": "2026-12-17",
+        "end": "2026-12-17",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "看看接下来两周。"
+    }
+  },
+  {
+    "id": "T5-10",
+    "name": "首次恢复",
+    "kind": "review",
+    "note": "现在有45分钟，可以恢复平常节奏。",
+    "expected": "指出时段已结束，提出恢复常规训练的建议并保留用户选择。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-01",
+        "end": "2026-12-01",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "现在有45分钟，可以恢复平常节奏。"
+    }
+  },
+  {
+    "id": "T5-11",
+    "name": "恢复时仍有比赛",
+    "kind": "review",
+    "note": "考试结束了，周日还有比赛。",
+    "expected": "兼顾已结束考试与当前比赛，避免立即全面恢复高负荷。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "exam",
+        "start": "2026-12-01",
+        "end": "2026-12-01",
+        "note": ""
+      },
+      "p1": {
+        "type": "competition",
+        "start": "2026-12-02",
+        "end": "2026-12-06",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "考试结束了，周日还有比赛。"
+    }
+  },
+  {
+    "id": "T5-12",
+    "name": "宿舍徒手",
+    "kind": "create",
+    "note": "在宿舍训练15分钟，只有地面空间，没有器械。",
+    "expected": "只使用无需器材或附件的徒手动作。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "busy",
+        "start": "2026-12-02",
+        "end": "2026-12-04",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 15,
+      "equipment": [
+        "body weight"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "在宿舍训练15分钟，只有地面空间，没有器械。"
+    }
+  },
+  {
+    "id": "T5-13",
+    "name": "校园健身房自定义器械",
+    "kind": "create",
+    "note": "学校健身房只有杠铃和训练凳，没有哑铃、单杠。",
+    "expected": "所有动作及附件均能由选中的器材支持。",
+    "date": "2026-12-02",
+    "semesterPeriods": {
+      "p0": {
+        "type": "holiday",
+        "start": "2026-12-02",
+        "end": "2026-12-07",
+        "note": ""
+      }
+    },
+    "routine": [
+      {
+        "id": "r",
+        "name": "常规训练",
+        "ex": [
+          {
+            "id": "0001",
+            "sets": 4,
+            "reps": 10
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "goal": "general fitness",
+      "experience": "intermediate",
+      "daysPerWeek": 2,
+      "preferredDays": [
+        3,
+        4
+      ],
+      "sessionMin": 45,
+      "equipment": [
+        "body weight",
+        "barbell",
+        "bench"
+      ],
+      "limitations": "",
+      "likes": "",
+      "dislikes": "",
+      "notes": "学校健身房只有杠铃和训练凳，没有哑铃、单杠。"
+    }
+  }
+]

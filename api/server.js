@@ -1,5 +1,6 @@
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
    No framework, JSON-file storage, signed session cookies.               */
+import { validPeriodMap } from './coach/core/semester-periods.js';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -3195,6 +3196,7 @@ const routes = {
     // fine — every client fills its own defaults. An array is `typeof 'object'` but no document:
     // `_rev` set on it is dropped by JSON.stringify, so the file would read back as rev 0 while
     // the response claimed the next revision.
+    if (!validPeriodMap(body.state.semesterPeriods)) return json(res, 400, { error: 'invalid semester periods' });
     const list = v => v == null || Array.isArray(v);
     if (Array.isArray(body.state) || !list(body.state.workouts) || !list(body.state.routines)) return json(res, 400, { error: 'invalid state' });
     // The same readers walk every entry (`w.d`, `w.name`). They skip what is not an entry now
