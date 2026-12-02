@@ -1,9 +1,11 @@
 // "What the Coach sees" (Coach menu, and the phone's Coach setup): the categories every answer is
 // built from, the ones each person switches on or off (api/coach/core/categories.js
 // OPTIONAL_CATEGORIES, stored in S.coach.share), and whether the Coach may search the web.
+import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
-import { CATEGORY_TEXT, OPTIONAL_TEXT, emptyCoach } from '../lib/coach.js'
+import { CATEGORY_TEXT, OPTIONAL_TEXT, emptyCoach, memoryDisclosure } from '../lib/coach.js'
+import { coachVia, disclosure } from '../lib/coach-api.js'
 import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../../../api/coach/core/categories.js'
 import { HTTP_PROVIDERS } from '../../../api/coach/core/providers.js'
 import { MOBILE } from '../lib/mobile.js'
@@ -23,8 +25,18 @@ export function CoachSeesSection() {
   const share = shareOf(S)
   const set = (id, on) => update(s => { s.coach = s.coach || emptyCoach(); s.coach.share = { ...(s.coach.share || {}), [id]: on } })
   const blocked = webBlocker(config, coachLocal)
+  const via = coachVia()
+  const [categories, setCategories] = useState(null)
+  useEffect(() => {
+    if (via !== 'server') return
+    let active = true
+    disclosure().then(info => { if (active) setCategories(info?.categories) }).catch(() => {})
+    return () => { active = false }
+  }, [via])
+  const memory = memoryDisclosure(via, categories)
   return <>
     <h3>{t('What the Coach sees')}</h3>
+    {memory && <p className="muted small">{memory}</p>}
     <Section title={t('Always')} footer={t('The Coach needs these to plan anything at all.')}>
       {DATA_CATEGORIES.map(k => {
         const [title, sub] = CATEGORY_TEXT[k]?.() || [k, '']

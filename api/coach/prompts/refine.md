@@ -11,3 +11,5 @@ If what they ask for is a bad idea, do it anyway if it is merely suboptimal and 
 Keep each exercise's `note` and `subs` from `refine.previous` unless they asked about them or the exercise changed; a swapped exercise gets its own.
 
 Add one line to `summary` naming what changed from the previous version, so they can see their request landed.
+
+Recheck each earlier rationale against the current `longTermMemory`. If a current entry still applies, use its current `{{memory:N}}` marker. Replace an outdated rationale with one grounded in this request.

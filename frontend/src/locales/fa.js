@@ -2522,6 +2522,7 @@ export default {
   "Allow": "اجازه دادن",
   "Allowed {0}": "مجاز {0}",
   "Anything you type to the Coach": "هر چیزی که برای مربی تایپ می‌کنید",
+  "The Coach receives your confirmed training memories and any workout dates recorded with them.": "مربی یادداشت‌های تمرینی تأییدشدهٔ شما و تاریخ جلساتی را که همراه آن‌ها ثبت شده است دریافت می‌کند.",
   "Change your mind anytime under AI data sharing in the Coach menu.": "نظر خود را هر زمان که خواستید تحت اشتراک‌گذاری داده‌های هوش مصنوعی در منوی مربی تغییر دهید.",
   "Nothing allowed yet": "هنوز چیزی مجاز نیست",
   "Okay, nothing was sent.": "بسیار خوب، چیزی ارسال نشد.",

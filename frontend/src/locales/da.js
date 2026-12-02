@@ -2554,6 +2554,7 @@ export default {
   "Allow": "Tillad",
   "Allowed {0}": "Tilladt {0}",
   "Anything you type to the Coach": "Alt, hvad du skriver til coachen",
+  "The Coach receives your confirmed training memories and any workout dates recorded with them.": "Coachen modtager de træningsnoter, du har bekræftet, og eventuelle træningsdatoer, der er gemt sammen med dem.",
   "Change your mind anytime under AI data sharing in the Coach menu.": "Skift mening når som helst under AI-datadeling i coachens menu.",
   "Nothing allowed yet": "Intet tilladt endnu",
   "Okay, nothing was sent.": "Okay, intet blev sendt.",

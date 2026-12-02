@@ -2565,6 +2565,7 @@ export default {
   'Allow': 'Tillåt',
   'Allowed {0}': 'Tillåtet {0}',
   'Anything you type to the Coach': 'Allt du skriver till coachen',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Coachen får de träningsanteckningar du har bekräftat och de träningsdatum som finns registrerade tillsammans med dem.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Ändra dig när du vill under AI-datadelning i coachens meny.',
   'Nothing allowed yet': 'Inget tillåtet än',
   'Okay, nothing was sent.': 'Okej, inget skickades.',

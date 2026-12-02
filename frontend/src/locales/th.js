@@ -2554,6 +2554,7 @@ export default {
   'Allow': 'อนุญาต',
   'Allowed {0}': 'อนุญาตเมื่อ {0}',
   'Anything you type to the Coach': 'ทุกอย่างที่คุณพิมพ์ถึงโค้ช',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'โค้ชจะได้รับความทรงจำเกี่ยวกับการฝึกที่คุณยืนยันแล้ว พร้อมวันที่ออกกำลังกายที่บันทึกไว้กับความทรงจำนั้น หากมี',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'เปลี่ยนใจได้ทุกเมื่อ ที่เมนูโค้ช ในหัวข้อการแชร์ข้อมูลกับ AI',
   'Nothing allowed yet': 'ยังไม่ได้อนุญาตอะไรเลย',
   'Okay, nothing was sent.': 'โอเค ไม่ได้ส่งอะไรออกไป',

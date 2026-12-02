@@ -385,6 +385,12 @@ consent screen), stored as `S.coach.share`:
 Reviews and chat questions read them; a new plan and a debrief do not. Consent version 3 asks
 everyone once more, because these are new.
 
+The server Coach also accepts confirmed training memories with profile consent version 4.
+Scheduled reviews under an older agreement continue with their original training context.
+Once the user accepts the expanded disclosure, each job can include up to 20 confirmed
+observations (2,000 characters of text) and their recorded workout dates. The phone's
+bring-your-own-key mode uses its existing disclosure.
+
 ### What the Coach can do from the chat
 
 A chat answer may carry **actions** (`api/coach/core/ask-actions.js`). Nothing is written until

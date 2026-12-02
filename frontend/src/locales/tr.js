@@ -2543,6 +2543,7 @@ export default {
   'Allow': 'İzin ver',
   'Allowed {0}': '{0} tarihinde izin verildi',
   'Anything you type to the Coach': 'Koça yazdığın her şey',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Koç, onayladığın antrenman notlarını ve varsa bu notlarla birlikte kaydedilen antrenman tarihlerini alır.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Fikrini istediğin zaman değiştirebilirsin: Koç menüsünde, Yapay zekâ ile veri paylaşımı altında.',
   'Nothing allowed yet': 'Henüz izin verilen yok',
   'Okay, nothing was sent.': 'Tamam, hiçbir şey gönderilmedi.',

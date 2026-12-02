@@ -15,13 +15,13 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { DAYN } from '../lib/format.js'
 import { EXDB } from '../lib/exercises.js'
-import { emptyCoach, coachAvailable, hasConsent, CONSENT_VERSION, CATEGORY_TEXT, appendChat, defaultTrainingDays } from '../lib/coach.js'
+import { emptyCoach, hasConsent, CATEGORY_TEXT, appendChat, defaultTrainingDays, memoryDisclosure } from '../lib/coach.js'
+import { BASE_CONSENT_VERSION, MEMORY_CONSENT_VERSION, DATA_CATEGORIES, SERVER_DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
 import { requestPlan, disclosure, JOB_ERRORS, isDeclined, coachVia } from '../lib/coach-api.js'
 import { consentTarget, allowAi } from '../lib/coach-consent.js'
 import { OptionalRows } from '../components/CoachSees.jsx'
 import { DEMO } from '../lib/demo.js'
 import { useCoachGate } from '../lib/use-coach-gate.js'
-import { MOBILE } from '../lib/mobile.js'
 import { activeProfile } from '../lib/equipment.js'
 import Icon from '../components/Icon.jsx'
 import { Button, TextArea } from '../components/ui.jsx'
@@ -58,20 +58,25 @@ const sameDays = (a, b) => a.length === b.length && b.every(d => a.includes(d))
 const toHHMM = min => Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0')
 
 export default function CoachIntake() {
+  const gate = useCoachGate()
+  const nav = useNavigate()
+  useEffect(() => { if (gate.known && !gate.ok) nav('/home', { replace: true }) }, [gate.known, gate.ok])
+  // Choose the steps only after the current Coach's capabilities are known.
+  return gate.ok ? <IntakeForm key={coachVia() + gate.consentVersion} requiredVersion={gate.consentVersion} /> : null
+}
+
+function IntakeForm({ requiredVersion }) {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const editing = params.get('edit') === '1'
   const S = useStore(s => s.S)
-  const user = useStore(s => s.user)
-  const config = useStore(s => s.config)
-  const coachMode = useStore(s => s.coachLocal?.mode)
   const update = useStore(s => s.update)
   const toast = useUI(s => s.toast)
-  const [needConsent] = useState(() => !editing && !hasConsent(S))
+  const [needConsent] = useState(() => !editing && !hasConsent(S, requiredVersion))
   // An athlete who already answered the intake and only lacks the CURRENT consent (the wording
   // changed and CONSENT_VERSION moved) reads the new terms and goes back to the Coach. Without
   // this the redirect from the chat replayed all seven questions and ended in a new plan request.
-  const [reconsentOnly] = useState(() => !editing && !hasConsent(S) && !!S.coach?.profile)
+  const [reconsentOnly] = useState(() => needConsent && !!S.coach?.profile)
   const STEPS = reconsentOnly ? ['consent'] : [...(needConsent ? ['consent'] : []), 'goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras']
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -83,10 +88,6 @@ export default function CoachIntake() {
   }))
   const set = patch => setP(v => ({ ...v, ...patch }))
 
-  const gate = useCoachGate()
-  useEffect(() => { if (gate.known && !gate.ok) nav('/home', { replace: true }) }, [gate.known, gate.ok])
-  if (!gate.ok) return null
-
   const key = STEPS[step]
   const last = step === STEPS.length - 1
   const canNext = key === 'goal' ? !!p.goal : key === 'experience' ? !!p.experience : key === 'length' ? p.sessionMin >= 10 : true
@@ -95,14 +96,24 @@ export default function CoachIntake() {
   const next = () => (last ? finish() : setStep(step + 1))
   const back = () => (step ? setStep(step - 1) : nav(editing ? '/coach' : '/plan'))
 
-  const agree = info => {
+  const agree = async (info, version) => {
     // This screen just named the provider and listed what goes there, which is the question the
     // data-sharing sheet asks before the first request (lib/coach-api.js ensureAiConsent). The
     // yes counts for that provider and host too, so a first-timer is asked once, not twice.
     // Only when the disclosure arrived: a screen that could not say where to is not a yes to it.
     const target = !DEMO && consentTarget(info, coachVia())
     if (target && !target.local) allowAi(target).catch(() => {})
-    update(s => { s.coach = { ...(s.coach || emptyCoach()), consent: { agreedAt: new Date().toISOString(), version: CONSENT_VERSION } } })
+    update(s => { s.coach = { ...(s.coach || emptyCoach()), consent: { agreedAt: new Date().toISOString(), version } } })
+    if (reconsentOnly && version === MEMORY_CONSENT_VERSION) {
+      // An existing profile goes straight back to chat. Flush the consent update before the
+      // next request can run, without waiting for the regular debounced sync.
+      setBusy(true)
+      try {
+        const sync = await useStore.getState().syncNow()
+        if (sync.status !== 'ok') toast(t('Waiting to sync'))
+      } catch { toast(t('Waiting to sync')) }
+      setBusy(false)
+    }
     if (reconsentOnly) nav('/coach', { replace: true })
     else setStep(step + 1)
   }
@@ -161,7 +172,7 @@ export default function CoachIntake() {
     </div>
 
     <div className="ob-body">
-      {key === 'consent' && <Consent onAgree={agree} onDecline={() => nav('/plan')} />}
+      {key === 'consent' && <Consent requiredVersion={requiredVersion} busy={busy} onAgree={agree} onDecline={() => nav('/plan')} />}
 
       {key === 'goal' && <>
         <div className="ob-eyebrow">{t('Your goal')}</div>
@@ -266,9 +277,11 @@ function Choice({ on, icon, title, sub, onClick }) {
 
 /* The disclosure: what leaves, where to, who pays. Rendered from the same category list the
    payload is built from, so the promise on screen cannot drift from what actually goes. */
-function Consent({ onAgree, onDecline }) {
+function Consent({ requiredVersion, busy, onAgree, onDecline }) {
   const config = useStore(s => s.config)
   const [info, setInfo] = useState(null)
+  const categories = info?.categories || (requiredVersion === MEMORY_CONSENT_VERSION ? SERVER_DATA_CATEGORIES : DATA_CATEGORIES)
+  const memory = memoryDisclosure(coachVia(), categories)
   useEffect(() => { disclosure().then(setInfo).catch(() => {}) }, [])
   const who = info?.payer === 'you'
     ? t('Sent straight to {0} with your own API key. You pay for every request.', info.host || info.providerLabel)
@@ -279,7 +292,8 @@ function Consent({ onAgree, onDecline }) {
     <p className="ob-p">{t('It designs your plan from a few answers and adjusts it from what you actually log. It never changes anything without your say-so, and you can undo every change.')}</p>
     <div className="ob-sub" style={{ marginTop: 0 }}>{t('What it reads')}</div>
     <div className="ob-consent">
-      {(info?.categories || Object.keys(CATEGORY_TEXT)).map(k => {
+      {categories.map(k => {
+        if (k === 'longTermMemory') return null // Detailed alongside the provider below.
         const [title, sub] = CATEGORY_TEXT[k]?.() || [k, '']
         return <div key={k} className="ob-consent-row"><Icon name="check" /><div><b>{title}</b><span>{sub}</span></div></div>
       })}
@@ -288,12 +302,13 @@ function Consent({ onAgree, onDecline }) {
     <div className="ob-consent"><OptionalRows /></div>
     <div className="ob-fine">
       <div>{who}</div>
+      {memory && <div>{memory}</div>}
       <div>{t('Your name, your sign-in details and everything else about your account stay here. Other people’s data is never included.')}</div>
       <div style={{ color: 'var(--yellow)' }}>{t('The Coach is not a doctor or a physiotherapist. If something hurts, ask a professional.')}</div>
     </div>
     <div className="ob-foot" style={{ flexDirection: 'column' }}>
-      <Button variant="primary" onClick={() => onAgree(info)}>{t('I understand, let’s go')}</Button>
-      <Button onClick={onDecline}>{t('Not now')}</Button>
+      <Button variant="primary" disabled={busy} onClick={() => onAgree(info, memory ? MEMORY_CONSENT_VERSION : BASE_CONSENT_VERSION)}>{t('I understand, let’s go')}</Button>
+      <Button disabled={busy} onClick={onDecline}>{t('Not now')}</Button>
     </div>
   </>
 }

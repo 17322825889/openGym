@@ -2529,6 +2529,7 @@ export default {
   "Allow": "Leisti",
   "Allowed {0}": "Leista {0}",
   "Anything you type to the Coach": "Bet koks tekstas, kurį įvedate Treneriui",
+  "The Coach receives your confirmed training memories and any workout dates recorded with them.": "Treneris gauna jūsų patvirtintus treniruočių įrašus ir visas prie jų nurodytas treniruočių datas.",
   "Change your mind anytime under AI data sharing in the Coach menu.": "Nuomonę galite pakeisti bet kada skiltyje „Duomenų bendrinimas su dirbtiniu intelektu“ Trenerio meniu.",
   "Nothing allowed yet": "Kol kas nieko neleista",
   "Okay, nothing was sent.": "Gerai, nieko neišsiųsta.",

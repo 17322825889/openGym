@@ -119,3 +119,76 @@ test('#471: the refine rules carry the plan format and say a change list is not 
   assert.match(system, /Never answer with a list of `changes`/);
   assert.match(system, /`plan` is what they train today/);
 });
+
+test('refining by change list after deletion never copies an old rationale into the plan card', async () => {
+  const draft = structuredClone(previous);
+  const deleted = 'Your confirmed note from 2026-11-01 says you prefer long sessions.';
+  draft.summary = draft.routines[0].ex[0].why = deleted;
+  draft.routines[1].why = draft.routines[1].ex[0].why = deleted;
+  draft.basedOn = 'Your personal record says you prefer long sessions.'; // a manual entry without a date
+  draft.routines[1].ex[0].note = 'Brace before lifting.';
+  const payload = build(S(['barbell', 'cable']), {
+    handle: 'h'.repeat(16), kind: 'create', refine: 'Make the first exercise two sets.', previous: draft, memories: []
+  });
+  assert.equal(payload.longTermMemory, undefined);
+  const why = 'Two sets fit the time you have today.';
+  const changes = [{ type: 'sets', target: { routineId: 'r1', exId: '0025' }, after: 2, why }];
+  const s = stub([JSON.stringify({ coach_contract: 1, changes })]);
+  const result = await runPipeline({ adapter: s.adapter, cfg: {}, kind: 'create', payload });
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.equal(s.calls.length, 1);
+  const { bundle } = result.result;
+  assert.equal(bundle.routines[0].ex[0].sets, 2);
+  assert.equal(bundle.routines[0].ex[0].why, why);
+  assert.equal(bundle.summary, '');
+  assert.equal(bundle.basedOn, '');
+  assert.equal(bundle.routines[1].why, undefined);
+  assert.equal(bundle.routines[1].ex[0].why, undefined);
+  assert.equal(bundle.routines[1].ex[0].note, 'Brace before lifting.');
+  assert.deepEqual(bundle.week, draft.week);
+  assert.doesNotMatch(JSON.stringify(bundle), /long sessions/);
+  assert.equal(draft.routines[0].ex[0].why, deleted);
+});
+
+test('the same exercise keeps each reason supplied by the current patch, including an updated citation', () => {
+  const draft = structuredClone(previous);
+  draft.routines[0].ex[0].why = 'Longer sessions per the note of 2026-11-01.';
+  const current = 'Shorter sessions per the note of 2026-11-15.';
+  const target = { routineId: 'r1', exId: '0025' };
+  const changes = [
+    { type: 'sets', target, after: 2, why: current },
+    { type: 'reps', target, after: 8, why: 'Eight reps fit the request.' },
+    { type: 'repsMax', target, after: 10, why: current }
+  ];
+  const revised = changesOntoPlan(draft, { coach_contract: 1, summary: 'Fewer sets.', basedOn: current, changes });
+  const exercise = revised.routines[0].ex[0];
+  assert.equal(revised.basedOn, current);
+  assert.equal(revised.summary, 'Fewer sets.');
+  assert.equal(exercise.why, current + '\nEight reps fit the request.');
+  assert.deepEqual([exercise.sets, exercise.reps, exercise.repsMax], [2, 8, 10]);
+  assert.doesNotMatch(JSON.stringify(revised), /2026-11-01/);
+});
+
+test('a scalar change following an add or swap keeps the fresh reason for choosing the exercise', () => {
+  const target = { routineId: 'r2', exId: '0043' };
+  for (const type of ['add-exercise', 'swap-exercise']) {
+    const changes = [
+      { type, target, after: { id: '0194' }, why: 'This one uses your cable.' },
+      { type: 'sets', target: { ...target, exId: '0194' }, after: 2, why: 'Two sets fit today.' }
+    ];
+    const plan = changesOntoPlan(previous, { coach_contract: 1, changes });
+    const exercise = plan.routines[1].ex.find(e => e.id === '0194');
+    assert.equal(exercise.sets, 2);
+    assert.equal(exercise.why, 'This one uses your cable.\nTwo sets fit today.');
+  }
+});
+
+test('removing an exercise keeps its current explanation visible in the plan summary', () => {
+  const why = 'You recorded discomfort with this exercise on 2026-11-15.';
+  const changes = [{ type: 'remove-exercise', target: { routineId: 'r1', exId: '0591' }, why }];
+  for (const summary of ['Removed the dip.', 'Removed the dip.\n' + why]) {
+    const plan = changesOntoPlan(previous, { coach_contract: 1, summary, changes });
+    assert.equal(plan.summary, 'Removed the dip.\n' + why);
+    assert.deepEqual(plan.routines[0].ex.map(e => e.id), ['0025']);
+  }
+});
