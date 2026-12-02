@@ -45,3 +45,35 @@ it('rejects a stale preview when the session or underlying period changes', () =
   expect(applySemester(S, p, day)).toBe(false)
   expect(S.sessionTargets).toBeUndefined()
 })
+
+import { buildStarterPlan } from './starter.js'
+it('allows each PPL starter routine on the same exam day', () => {
+  const S = make()
+  S.routines = buildStarterPlan('ppl').routines
+  S.week = { 3: S.routines.map(r => r.id) }
+  for (const r of S.routines) {
+    const p = previewSemester(S, day, r.id, day)
+    expect(p?.changes.length, r.name).toBeGreaterThan(0)
+  }
+})
+it('can reduce again with a new preview and leaves at least one working set', () => {
+  const S = make()
+  for (const n of [3, 2]) {
+    const p = previewSemester(S, day, 'r', day)
+    expect(p.changes[0].before).toBe(n)
+    expect(applySemester(S, p, day)).toBe(true)
+  }
+  expect(previewSemester(S, day, 'r', day)).toBeNull()
+})
+it('allows other scheduled routines during a workout and preserves logged rows when reducing the active routine', () => {
+  const S = make()
+  S.active = { id: 'active', d: day, routineId: 'other', entries: [] }
+  expect(previewSemester(S, day, 'r', day)).toBeTruthy()
+  S.active.routineId = 'r'
+  const logged = { w: 55, r: 8, done: true }
+  S.active.entries = [{ id: '0025', rid: 'r', sets: [logged, { r: 8 }, { r: 8 }] }]
+  const p = previewSemester(S, day, 'r', day)
+  expect(applySemester(S, p, day)).toBe(true)
+  expect(S.active.entries[0].sets).toEqual([logged, { r: 8 }])
+  expect(S.routines[0].ex[0].sets).toBe(3)
+})

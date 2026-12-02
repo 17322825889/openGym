@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { exTitle } from '../lib/coach.js'
-import { semesterDays, previewSemester, applySemester } from '../lib/semester-advice.js'
+import { semesterDays, semesterBlockReason, previewSemester, applySemester } from '../lib/semester-advice.js'
 import { Button } from './ui.jsx'
 
 export default function SemesterAdvice({ S, update }) {
@@ -15,7 +15,7 @@ export default function SemesterAdvice({ S, update }) {
   function inspect(routine) {
     const next = previewSemester(S, day.date, routine.id)
     show(next)
-    report(next ? '' : '本次训练没有可安全减少的工作组，或已有单次目标。')
+    report(next ? '' : semesterBlockReason(S, day.date, routine.id))
   }
   function confirm() {
     let ok = false
