@@ -23,8 +23,8 @@ it('shows the first review automatically, defers without writing, and persists c
     click('稍后处理')
     expect(S.semesterPeriods.exam.recoveryConfirmedEnd).toBeUndefined()
     click('复盘已结束')
-    click('确认恢复安排')
-    expect(host.textContent).toContain('已确认恢复安排')
+    click('已了解恢复建议')
+    expect(host.textContent).toContain('已标记为已读')
     expect(host.querySelector('button')).toBeNull()
   } finally { act(() => root.unmount()) }
 })

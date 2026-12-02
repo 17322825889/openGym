@@ -21,7 +21,7 @@ export default function SemesterRecovery({ S, update, reviewAt }) {
   function confirm() {
     let ok = false
     update(s => { ok = confirmRecovery(s, preview, todayISO(), manual ? todayISO() : reviewDay) })
-    report(ok ? '已确认恢复安排。' : '安排已更新，请重新查看后确认。')
+    report(ok ? '已标记为已读。' : '安排已更新，请重新查看恢复建议。')
   }
   const { next } = preview
   return <section className="card semester-form">
@@ -30,7 +30,7 @@ export default function SemesterRecovery({ S, update, reviewAt }) {
     {!!preview.active.length && <div>今天仍处于{names(preview.active)}，继续按该时段安排。</div>}
     <div>{preview.recentCount ? '近 14 天已记录 ' + preview.recentCount + ' 次训练，最近一次为 ' + preview.lastTraining + '。结合最近一次完成情况恢复常规训练。' : '近 14 天没有训练记录，建议恢复时先核对原计划的组数和重量。'}</div>
     <div>{next ? next.date + ' · ' + next.routines.join(' + ') + (next.limits.length ? '：保留' + names(next.limits) + '的安排。' : '：按当前常规计划训练。') : '接下来两周尚无已排定的训练。'}</div>
-    <Button variant="primary" onClick={confirm}>确认恢复安排</Button>
+    <Button variant="primary" onClick={confirm}>已了解恢复建议</Button>
     <Button onClick={() => { open(false); hide(reviewAt); report('') }}>稍后处理</Button>
     {message && <span role="status">{message}</span>}
   </section>
