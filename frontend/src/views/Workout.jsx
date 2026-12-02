@@ -1771,7 +1771,7 @@ function ActiveWorkout() {
   const swapExercise = idx => {
     if (focusMode) focusPointerEpoch.current++
     // The Coach, for a machine that's taken (#1003): the same door as the ⋯ menu's Ask the Coach.
-    const coachOk = coachGate.ok && hasConsent(S) && !editing && (A.entries[idx]?.sets || []).some(x => !isWarmupRow(x) && !x.done)
+    const coachOk = coachGate.ok && hasConsent(S, coachGate.consentVersion) && !editing && (A.entries[idx]?.sets || []).some(x => !isWarmupRow(x) && !x.done)
     if (coachOk) swapActiveWorkoutExercise(idx, { askCoach: () => workoutCoachSheet(idx, 'busy') })
     else swapActiveWorkoutExercise(idx)
   }
@@ -1797,7 +1797,7 @@ function ActiveWorkout() {
     onAddWarmup: () => addWarmup(idx),
     onKeepWarmups: keepWarmupsFor(idx),
     // Only with the Coach set up and agreed to, live (not a past workout), and something left to do.
-    onAskCoach: coachGate.ok && hasConsent(S) && !editing && (A.entries[idx]?.sets || []).some(x => !isWarmupRow(x) && !x.done)
+    onAskCoach: coachGate.ok && hasConsent(S, coachGate.consentVersion) && !editing && (A.entries[idx]?.sets || []).some(x => !isWarmupRow(x) && !x.done)
       ? () => workoutCoachSheet(idx) : null,
     onRemoveSetAt: i => removeSetAt(idx, i),
     onCopySetAt: i => copyActiveSet(idx, i),

@@ -48,6 +48,7 @@ function payload() {
 }
 const P = payload();
 const kind = P.task || (/change-set/i.test(prompt) ? 'review' : 'create');
+if (kind === 'distill') out({ coach_contract: 1, memories: [] });
 
 // Well-formed JSON naming an exercise nobody has. This is the failure validate.js exists for,
 // and it is not the same as garbage: every check upstream of the validator is happy with it.

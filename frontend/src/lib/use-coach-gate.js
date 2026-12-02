@@ -9,6 +9,7 @@ import { coachAvailable } from './coach.js'
 import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { isOn } from './modules.js'
+import { BASE_CONSENT_VERSION, MEMORY_CONSENT_VERSION } from '../../../api/coach/core/categories.js'
 
 /** `{ known, ok }`: `ok` the Coach is available; `known` the answer is final for this session. */
 export function useCoachGate() {
@@ -27,5 +28,8 @@ export function useCoachGate() {
     Promise.resolve(useStore.getState().refreshConfig?.()).catch(() => {}).finally(() => { if (!gone) setAsked(true) })
     return () => { gone = true }
   }, [ready, ok, fresh, asked])
-  return { known: ok || (ready && (fresh || asked)), ok }
+  const server = !DEMO && !(MOBILE && coachMode === 'byok')
+  const consentVersion = server && config?.coach?.memoryConsentVersion === MEMORY_CONSENT_VERSION
+    ? MEMORY_CONSENT_VERSION : BASE_CONSENT_VERSION
+  return { known: ok || (ready && (fresh || asked)), ok, consentVersion }
 }

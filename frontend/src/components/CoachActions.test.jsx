@@ -11,6 +11,7 @@ const { useStore } = await import('../store/useStore.js')
 const { useUI } = await import('../store/useUI.js')
 const { ActionCards, Sources, runAction } = await import('./CoachActions.jsx')
 const { CoachSeesSection } = await import('./CoachSees.jsx')
+const coachApi = await import('../lib/coach-api.js')
 
 let host, root
 beforeEach(() => {
@@ -63,13 +64,23 @@ describe('what the Coach offers to do', () => {
 })
 
 describe('what the Coach sees', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('health starts off, a switch writes S.coach.share, web needs the admin', async () => {
+    vi.spyOn(coachApi, 'disclosure').mockResolvedValue({ categories: ['longTermMemory'] })
     useStore.setState({ config: { coach: { web: false } } })
     await act(async () => { root.render(<CoachSeesSection />) })
+    expect(host.textContent).toContain('your confirmed training memories and any workout dates recorded with them')
     const sw = [...host.querySelectorAll('[role="switch"]')]
     expect(sw.map(s => s.getAttribute('aria-checked'))).toEqual(['true', 'true', 'false', 'false'])
     expect(sw[3].disabled).toBe(true)
     await act(async () => { sw[2].click() })
     expect(useStore.getState().S.coach.share.health).toBe(true)
+  })
+
+  it('omits confirmed memories when the paired server does not advertise them', async () => {
+    vi.spyOn(coachApi, 'disclosure').mockResolvedValue({ categories: ['training'] })
+    await act(async () => { root.render(<CoachSeesSection />) })
+    expect(host.textContent).not.toContain('confirmed training memories')
   })
 })

@@ -31,13 +31,27 @@ function routineFor(routines, target) {
   return holding.length === 1 ? holding[0] : null;
 }
 
+function appendReason(text, reason) {
+  const earlier = typeof text === 'string' ? text : '';
+  const why = typeof reason === 'string' ? reason.trim() : '';
+  if (!why || earlier.includes(why)) return earlier;
+  return earlier ? earlier + '\n' + why : why;
+}
+
 /**
  * Apply a change list to the plan being revised. Returns a plan answer for validatePlan, or
  * null when any change cannot be placed exactly.
  */
 export function changesOntoPlan(previous, data) {
   if (!previous || !Array.isArray(previous.routines) || !isChangeList(data)) return null;
-  const routines = previous.routines.map(r => ({ ...r, ex: (r.ex || []).map(e => ({ ...e })) }));
+  // A stored rationale can quote a memory that was edited or deleted, including an
+  // undated observation in an older plan. A partial reply only vouches for the reasons
+  // it supplies this time. Carry the prescription across and rebuild its explanations.
+  const routines = previous.routines.map(({ why: _why, ex, ...routine }) => ({
+    ...routine,
+    ex: (ex || []).map(({ why: _exerciseWhy, ...exercise }) => exercise)
+  }));
+  let summary = typeof data.summary === 'string' ? data.summary : '';
   for (const c of data.changes) {
     if (!c || typeof c !== 'object' || !PLACEABLE.has(c.type)) return null;
     const target = c.target && typeof c.target === 'object' ? c.target : {};
@@ -53,7 +67,12 @@ export function changesOntoPlan(previous, data) {
     }
     const i = routine.ex.findIndex(e => e.id === target.exId);
     if (i < 0) return null;
-    if (c.type === 'remove-exercise') { routine.ex.splice(i, 1); continue; }
+    if (c.type === 'remove-exercise') {
+      routine.ex.splice(i, 1);
+      // There is no exercise slot left to show why this change was made.
+      summary = appendReason(summary, c.why);
+      continue;
+    }
     if (c.type === 'swap-exercise') {
       const a = c.after;
       if (!a || typeof a !== 'object' || typeof a.id !== 'string') return null;
@@ -71,13 +90,16 @@ export function changesOntoPlan(previous, data) {
     }
     // A value of the wrong kind would be quietly defaulted by the plan validator; refuse it here.
     if (!Number.isInteger(c.after)) return null;
-    routine.ex[i] = { ...routine.ex[i], [c.type]: c.after };
+    const exercise = routine.ex[i];
+    exercise[c.type] = c.after;
+    // A change of sets and a change of reps can give two reasons for the same exercise.
+    exercise.why = appendReason(exercise.why, c.why);
   }
   return {
     coach_contract: data.coach_contract,
     name: previous.name,
-    summary: typeof data.summary === 'string' && data.summary.trim() ? data.summary : previous.summary,
-    basedOn: previous.basedOn,
+    summary,
+    basedOn: typeof data.basedOn === 'string' ? data.basedOn : '',
     week: previous.week,
     routines,
     customEx: previous.customEx || []

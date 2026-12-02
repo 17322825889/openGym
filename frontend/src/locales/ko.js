@@ -2543,6 +2543,7 @@ export default {
   'Allow': '허용',
   'Allowed {0}': '{0}에 허용함',
   'Anything you type to the Coach': '코치에게 입력하는 모든 내용',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': '코치에게는 회원님이 확인한 훈련 기억과 해당 기억에 기록된 운동 날짜가 전달됩니다.',
   'Change your mind anytime under AI data sharing in the Coach menu.': '언제든 마음을 바꿀 수 있어요. 코치 메뉴의 AI 데이터 공유에서요.',
   'Nothing allowed yet': '아직 허용한 곳이 없어요',
   'Okay, nothing was sent.': '알겠어요, 아무것도 보내지 않았어요.',

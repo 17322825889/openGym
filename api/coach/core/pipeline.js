@@ -13,10 +13,12 @@
 import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
+import { validateDistill } from './distill.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
+import { resolveMemoryCitations } from './memory-citations.js';
 
 /**
  * One attempt: prompt → provider → parse → validate.
@@ -25,6 +27,9 @@ import { isChangeList, changesOntoPlan } from './refine-changes.js';
  *        | { ok:false, errorClass:string, detail?:string, repairable?:boolean, errors?:string[], raw?:string }}
  */
 export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {} }, repair) {
+  // A CLI can finish after consent was withdrawn. Check at each invocation,
+  // including a repair that would resend the user's training data.
+  if (invokeOpts.signal?.aborted) return { ok: false, errorClass: 'forgotten' };
   // HTTP providers get the rules/payload split (prefix caching, schema-constrained decoding);
   // the runtime-backed CLIs still get one flat prompt — they have no message roles to split over.
   const parts = buildPromptParts(kind, payload, repair);
@@ -59,6 +64,12 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
     return { ok: false, repairable: !repair, errors: [`coach_contract must be ${CONTRACT}`], raw: r.text, errorClass: 'unusable' };
   }
 
+  if (kind === 'distill') {
+    const checked = validateDistill(parsed.value, payload);
+    if (checked.errors) return { ok: false, repairable: !repair, errors: checked.errors, raw: r.text, errorClass: 'unusable' };
+    return { ok: true, result: { memories: checked.memories } };
+  }
+
   // Everything above is transport: did the provider answer, is there a JSON object in what it
   // said, does it claim the contract this build speaks. None of it has judged whether the
   // contents are safe to act on. That judgement is validate.js's, and the validator — not the
@@ -79,6 +90,8 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   const answer = kind === 'create' && isChangeList(parsed.value)
     ? changesOntoPlan(payload.refine?.previous, parsed.value) || parsed.value
     : parsed.value;
+  const citationError = resolveMemoryCitations(answer, payload, kind);
+  if (citationError) return { ok: false, repairable: !repair, errors: [citationError], raw: r.text, errorClass: 'unusable' };
   const checked = kind === 'review'
     ? validateReview(parsed.value, payload.plan, { customIds, equipment, offered, noDumbbells, machines })
     : kind === 'debrief'

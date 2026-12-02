@@ -27,6 +27,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HTTP_PROVIDERS, baseUrlFor } from './core/providers.js';
+import { MEMORY_CONSENT_VERSION } from './core/categories.js';
 import { on as chatgptPlanOn } from './chatgpt-plan.js';
 import { MAX_OUTPUT_TOKENS } from './core/adapters/http.js';
 
@@ -337,7 +338,9 @@ export function isConnected() {
 export function publicConfig() {
   if (!isEnabled() || !isConnected()) return null;
   const cfg = load();
-  return { enabled: true, provider: cfg.provider, providerLabel: providerMeta(cfg).label, authMode: cfg.authMode, community: !!cfg.community, web: !!cfg.web && !!providerMeta(cfg).web, ...(typeof cfg.routinesUrl === 'string' ? { routinesUrl: cfg.routinesUrl } : {}) };
+  return { enabled: true, provider: cfg.provider, providerLabel: providerMeta(cfg).label, authMode: cfg.authMode,
+    memoryConsentVersion: MEMORY_CONSENT_VERSION, community: !!cfg.community, web: !!cfg.web && !!providerMeta(cfg).web,
+    ...(typeof cfg.routinesUrl === 'string' ? { routinesUrl: cfg.routinesUrl } : {}) };
 }
 
 /**

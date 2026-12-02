@@ -2298,6 +2298,7 @@ export const PT_BR_OVERRIDES = {
   'Allow': 'Permitir',
   'Allowed {0}': 'Permitido em {0}',
   'Anything you type to the Coach': 'Tudo o que você escreve para o Treinador',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'O Treinador recebe as memórias de treino que você confirmou e as datas das sessões registradas com elas, se houver.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Você pode mudar de ideia quando quiser no menu do Treinador, em Compartilhamento de dados com IA.',
   'Nothing allowed yet': 'Nada permitido ainda',
   'Okay, nothing was sent.': 'Beleza, nada foi enviado.',

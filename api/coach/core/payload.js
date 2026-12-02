@@ -16,12 +16,15 @@ import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, i
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
+import { memoryEvidenceError, memoryTextError } from './memory-fields.js';
 
 export const CONTRACT = 1;
 // Bounds from FR-22. A review reads a training block, not a training career: more history
 // makes the payload bigger and the reading vaguer, not better.
 export const MAX_WEEKS = 12;
 export const MAX_SESSIONS = 60;
+export const MAX_MEMORY_ITEMS = 20;
+export const MAX_MEMORY_CHARS = 2000;
 // A review reads from the last review on, but never fewer than this many sessions: a review a
 // day after the last one still needs enough training to judge a trend.
 export const MIN_REVIEW_SESSIONS = 12;
@@ -597,22 +600,43 @@ export function workoutMeta(S, workoutId) {
   };
 }
 
+export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
+// Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).
+export const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other'];
+export const ADAPT_RECENT = 3;
+
+// Read only the archive passed by the server. The synced state can be edited by clients.
+function memoriesForPayload(memories) {
+  if (!Array.isArray(memories)) return [];
+  const updatedAt = item => Number.isFinite(item.updatedAt) ? item.updatedAt : 0;
+  const confirmed = memories.filter(item => item?.status === 'confirmed')
+    .sort((a, b) => updatedAt(b) - updatedAt(a));
+  const result = [];
+  let remaining = MAX_MEMORY_CHARS;
+  for (const { category, text: raw, evidence, source } of confirmed) {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (memoryTextError(category, text) || memoryEvidenceError(evidence, source)) continue;
+    // Keep the full observation, including any qualifications at the end.
+    const length = [...text].length;
+    if (length > remaining) continue;
+    result.push({ category, text, evidence: [...new Set(evidence)].sort() });
+    remaining -= length;
+    if (result.length === MAX_MEMORY_ITEMS || remaining === 0) break;
+  }
+  return result;
+}
+
 /**
- * Build a job payload.
+ * Build a job payload from the profile's synced state and any server-supplied memories.
  *
  * @param {object} S      the profile's synced state
- * @param {object} opts   { handle, kind, intake?, note?, refine?, previous?, workoutId?, cohort?, lang? }
+ * @param {object} opts   { handle, kind, intake?, note?, refine?, previous?, workoutId?, cohort?, lang?, memories? }
  *
  * `handle` is the opaque per-profile pseudonym the payload carries instead of a uid. It is
  * supplied rather than derived because the two runtimes mint it differently: the server keys
  * an HMAC on its instance secret (api/coach/handle.js), the phone draws a random one once and
  * keeps it. Either way it is 16 characters and never the uid.
  */
-export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
-// Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).
-export const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other'];
-export const ADAPT_RECENT = 3;
-
 export function build(S, opts = {}) {
   if (typeof opts.handle !== 'string' || !opts.handle) throw new Error('payload.build: opts.handle is required');
   const coach = S.coach || {};
@@ -654,6 +678,8 @@ export function build(S, opts = {}) {
       p.semesterPeriods = periods
     }
   }
+  const memories = memoriesForPayload(opts.memories);
+  if (memories.length) p.longTermMemory = memories;
   // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
   // loading, this month's challenges. Each only when there is something in it; a debrief reads
   // one session and gets none of it.

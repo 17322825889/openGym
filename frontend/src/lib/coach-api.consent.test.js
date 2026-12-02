@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  DEMO: false, MOBILE: false, coachLocal: null,
+  DEMO: false, MOBILE: false, coachLocal: null, config: null, refreshConfig: vi.fn(),
   disclosure: { provider: 'openai', providerLabel: 'OpenAI API', host: 'api.openai.com', categories: [], version: 1 },
   answer: true,
 }))
@@ -15,7 +15,9 @@ vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE }, readJsonFi
 vi.mock('./api.js', () => ({
   api: vi.fn(async path => (path === '/api/coach/disclosure' ? mocks.disclosure : { job: { id: 'j1' } })),
 }))
-vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: { coach: {} }, coachLocal: mocks.coachLocal }) } }))
+vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({
+  S: { coach: {} }, coachLocal: mocks.coachLocal, config: mocks.config, refreshConfig: mocks.refreshConfig,
+}) } }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 vi.mock('../components/CoachConsentSheet.jsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
 vi.mock('./coach-local.js', () => ({
@@ -42,7 +44,7 @@ beforeEach(() => {
   localStorage.clear()
   _resetAiConsent()
   Object.assign(mocks, {
-    DEMO: false, MOBILE: false, coachLocal: null, answer: true,
+    DEMO: false, MOBILE: false, coachLocal: null, config: null, answer: true,
     disclosure: { provider: 'openai', providerLabel: 'OpenAI API', host: 'api.openai.com', categories: [], version: 1 },
   })
 })
@@ -75,6 +77,27 @@ describe('the server Coach', () => {
     await requestReview('')
     expect(askAiConsent).toHaveBeenCalledTimes(4)
     expect(vi.mocked(askAiConsent).mock.calls[3][0].name).toBe('llm.example.org')
+  })
+
+  it('asks for newly shared memories even when this provider was allowed before the upgrade', async () => {
+    mocks.config = { coach: { enabled: true } }
+    mocks.refreshConfig.mockImplementation(async () => { mocks.config.coach.memoryConsentVersion = 4 })
+    mocks.disclosure.categories = ['training', 'profile']
+    await requestReview('')
+    expect(mocks.refreshConfig).not.toHaveBeenCalled()
+    _resetAiConsent()
+    mocks.disclosure = { ...mocks.disclosure, categories: [...mocks.disclosure.categories, 'longTermMemory'], version: 2 }
+    mocks.answer = false
+    await expect(requestReview('')).rejects.toMatchObject({ code: 'declined' })
+    expect(jobCalls()).toHaveLength(1)
+    expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
+    mocks.answer = true
+    await requestReview('')
+    _resetAiConsent()
+    await requestReview('')
+    expect(askAiConsent).toHaveBeenCalledTimes(3)
+    expect(jobCalls()).toHaveLength(3)
+    expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
   })
 
   it('"Not now" sends nothing, and rejects quietly with a class the screens let pass', async () => {

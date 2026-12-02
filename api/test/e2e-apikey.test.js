@@ -36,13 +36,14 @@ const server = http.createServer((req, res) => {
   req.on('data', c => { body += c; });
   req.on('end', () => {
     const rec = { url: req.url, headers: req.headers, body: body ? JSON.parse(body) : null };
-    seen.push(rec);
+    const distill = body.includes('# Task: distill durable long-term training memories');
+    if (!distill) seen.push(rec); // assertions below describe foreground provider calls
     const send = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     // Model listings, one shape per provider.
     if (req.method === 'GET' && req.url.startsWith('/v1/models') && !req.url.startsWith('/v1beta')) return send(200, { data: [{ id: 'model-a' }, { id: 'model-b' }] });
     if (req.method === 'GET' && req.url.startsWith('/v1beta/models')) return send(200, { models: [{ name: 'models/gem-a', supportedGenerationMethods: ['generateContent'] }] });
-    if (failFirst > 0) { failFirst--; return send(529, { error: { type: 'overloaded_error', message: 'Overloaded' } }); }
-    const text = JSON.stringify(answerWith);
+    if (!distill && failFirst > 0) { failFirst--; return send(529, { error: { type: 'overloaded_error', message: 'Overloaded' } }); }
+    const text = JSON.stringify(distill ? { coach_contract: 1, memories: [] } : answerWith);
     if (req.url === '/v1/messages') return send(200, { content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
     // Chat Completions and Gemini answer a stream for real, in chunks, the way they do (#1035).
     const stream = events => {

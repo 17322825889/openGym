@@ -11,7 +11,7 @@ import { t } from '../lib/i18n.js'
 import { fmtDate, isoOf } from '../lib/format.js'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
 import { aiConsents, withdrawAi, onAiConsentChange } from '../lib/coach-consent.js'
-import { emptyCoach } from '../lib/coach.js'
+import { emptyCoach, memoryDisclosure } from '../lib/coach.js'
 import Icon from './Icon.jsx'
 import { Button, Section, Row } from './ui.jsx'
 import '../coach.css'
@@ -24,7 +24,9 @@ const LINES = {
   profile: () => t('Your answers to the Coach: goal, days, equipment, limits and injuries'),
   prefs: () => t('Your unit and language')
 }
-export const sharedLines = () => [...DATA_CATEGORIES.map(k => LINES[k]?.()).filter(Boolean), t('Anything you type to the Coach')]
+export const sharedLines = ({ via, categories } = {}) => [
+  ...(categories || DATA_CATEGORIES).map(k => LINES[k]?.()), t('Anything you type to the Coach'), memoryDisclosure(via, categories)
+].filter(Boolean)
 
 /** Resolves true for "Allow", false for "Not now" and for a sheet closed any other way. */
 export function askAiConsent(target) {
@@ -49,7 +51,7 @@ function ConsentSheet({ target, onAnswer }) {
         : t('To answer, this device sends this straight to {0}, an AI service outside openGym, with your API key:', target.name)}
     </p>
     <div className="ob-consent">
-      {sharedLines().map(line => <div key={line} className="ob-consent-row"><Icon name="check" /><div><span>{line}</span></div></div>)}
+      {sharedLines(target).map(line => <div key={line} className="ob-consent-row"><Icon name="check" /><div><span>{line}</span></div></div>)}
     </div>
     <div className="ob-fine">
       <div>{t('Your name, email and sign-in stay put. {0} handles the rest under its own privacy terms.', target.name)}</div>

@@ -2551,6 +2551,7 @@ export default {
   "Allow": "Izinkan",
   "Allowed {0}": "Diizinkan {0}",
   "Anything you type to the Coach": "Apa pun yang kamu ketik ke Pelatih",
+  "The Coach receives your confirmed training memories and any workout dates recorded with them.": "Pelatih menerima catatan latihan yang kamu konfirmasi beserta tanggal sesi latihan yang tercatat di dalamnya.",
   "Change your mind anytime under AI data sharing in the Coach menu.": "Ubah pengaturan ini kapan saja pada bagian berbagi data AI di menu Pelatih.",
   "Nothing allowed yet": "Belum ada yang diizinkan",
   "Okay, nothing was sent.": "Oke, tidak ada yang dikirim.",

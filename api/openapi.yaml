@@ -326,6 +326,9 @@ paths:
                         type: string
                         description: Provider id, e.g. `anthropic`, `compatible`, `fixture`.
                       providerLabel: { type: string, description: Human-readable provider name. }
+                      memoryConsentVersion:
+                        type: integer
+                        description: Profile consent version for sharing confirmed training memories with the server Coach. Absent on servers without memory support.
                       authMode:
                         type: string
                         enum: [instance, profile]
@@ -374,7 +377,7 @@ paths:
                   value:
                     invite_only: true
                     allow_guest: false
-                    coach: { enabled: true, provider: compatible, providerLabel: "OpenAI-compatible endpoint", authMode: instance, community: false }
+                    coach: { enabled: true, provider: compatible, providerLabel: "OpenAI-compatible endpoint", authMode: instance, memoryConsentVersion: 4, community: false }
                 passwordLogin: { value: { invite_only: true, allow_guest: false, password_login: true } }
                 media: { value: { invite_only: false, allow_guest: true, media: { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 60, audioMB: 2, quotaMB: 200, workouts: true, sounds: true, avatar: true } } }
 
@@ -4016,16 +4019,170 @@ paths:
                       provider and host before the first request.
                   categories:
                     type: array
-                    items: { type: string, enum: [plan, training, bodyweight, profile, prefs] }
-                    description: The data categories a job may send. Nothing else ever is.
+                    items: { type: string, enum: [plan, training, bodyweight, profile, prefs, longTermMemory] }
+                    description: Data categories used by the server Coach. Long-term memory includes only confirmed training observations and their recorded evidence dates.
                   version: { type: integer, description: Disclosure version the consent is recorded against. }
               example:
                 provider: anthropic
                 providerLabel: Claude
                 host: api.anthropic.com
-                categories: [plan, training, bodyweight, profile, prefs]
-                version: 1
+                categories: [plan, training, bodyweight, profile, prefs, longTermMemory]
+                version: 2
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/coach/memory:
+    get:
+      tags: [coach]
+      operationId: listCoachMemory
+      summary: List training memories; counts always cover all statuses
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, confirmed] }
+      responses:
+        '200':
+          description: Successful operation for the signed-in profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, counts]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CoachMemoryItem' } }
+                  counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
+        '400': { description: 'Invalid memory input (code invalid).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/CoachOff' }
+    post:
+      tags: [coach]
+      operationId: addCoachMemory
+      summary: Add a confirmed manual training memory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, text]
+              properties:
+                category: { $ref: '#/components/schemas/CoachMemoryCategory' }
+                text: { type: string, minLength: 1, maxLength: 200 }
+                evidence: { type: array, maxItems: 10, items: { type: string, format: date } }
+      responses:
+        '201':
+          description: Successful operation for the signed-in profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item, counts]
+                properties:
+                  item: { $ref: '#/components/schemas/CoachMemoryItem' }
+                  counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
+        '400': { description: 'Invalid memory input (code invalid).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/CoachOff' }
+  /api/coach/memory/update:
+    post:
+      tags: [coach]
+      operationId: updateCoachMemory
+      summary: Edit memory content while preserving confirmation status
+      description: Review and debrief memories must retain at least one evidence date. Manual memories may have an empty evidence list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              anyOf:
+                - required: [category]
+                - required: [text]
+                - required: [evidence]
+              properties:
+                id: { $ref: '#/components/schemas/CoachMemoryId' }
+                category: { $ref: '#/components/schemas/CoachMemoryCategory' }
+                text: { type: string, minLength: 1, maxLength: 200 }
+                evidence: { type: array, maxItems: 10, items: { type: string, format: date } }
+      responses:
+        '200':
+          description: Successful operation for the signed-in profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item, counts]
+                properties:
+                  item: { $ref: '#/components/schemas/CoachMemoryItem' }
+                  counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
+        '400': { description: 'Invalid memory input (code invalid).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Memory not found for this profile (code not_found).' }
+        '503': { $ref: '#/components/responses/CoachOff' }
+  /api/coach/memory/confirm:
+    post:
+      tags: [coach]
+      operationId: confirmCoachMemory
+      summary: Confirm one or more memories atomically
+      description: A pending review or debrief memory with no evidence must be edited to include a training date before it can be confirmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              oneOf:
+                - required: [id]
+                - required: [ids]
+              properties:
+                id: { $ref: '#/components/schemas/CoachMemoryId' }
+                ids: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/CoachMemoryId' } }
+      responses:
+        '200':
+          description: Successful operation for the signed-in profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [confirmed, items, counts]
+                properties:
+                  confirmed: { type: integer, minimum: 0 }
+                  items: { type: array, items: { $ref: '#/components/schemas/CoachMemoryItem' } }
+                  counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
+        '400': { description: 'Invalid memory input (code invalid).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Memory not found for this profile (code not_found).' }
+        '503': { $ref: '#/components/responses/CoachOff' }
+  /api/coach/memory/delete:
+    post:
+      tags: [coach]
+      operationId: deleteCoachMemory
+      summary: Delete one training memory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { $ref: '#/components/schemas/CoachMemoryId' }
+      responses:
+        '200':
+          description: Successful operation for the signed-in profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, deletedId, counts]
+                properties:
+                  ok: { type: boolean }
+                  deletedId: { $ref: '#/components/schemas/CoachMemoryId' }
+                  counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
+        '400': { description: 'Invalid memory input (code invalid).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Memory not found for this profile (code not_found).' }
+        '503': { $ref: '#/components/responses/CoachOff' }
 
   /api/coach/status:
     get:
@@ -6947,6 +7104,32 @@ components:
       properties:
         used: { type: integer }
         limit: { type: integer, description: 0 means no per-profile cap. }
+
+    CoachMemoryId:
+      type: string
+      pattern: '^mem_[0-9a-f]{12}$'
+    CoachMemoryCategory:
+      type: string
+      enum: [injury, preference, progression, plateau, lifestyle, other]
+    CoachMemoryItem:
+      type: object
+      required: [id, category, text, evidence, status, source, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/CoachMemoryId' }
+        category: { $ref: '#/components/schemas/CoachMemoryCategory' }
+        text: { type: string, minLength: 1, maxLength: 200 }
+        evidence: { type: array, maxItems: 10, items: { type: string, format: date } }
+        status: { type: string, enum: [pending, confirmed] }
+        source: { type: string, enum: [review, debrief, manual] }
+        createdAt: { type: integer, format: int64 }
+        updatedAt: { type: integer, format: int64 }
+    CoachMemoryCounts:
+      type: object
+      required: [total, pending, confirmed]
+      properties:
+        total: { type: integer, minimum: 0 }
+        pending: { type: integer, minimum: 0 }
+        confirmed: { type: integer, minimum: 0 }
 
     CoachStatus:
       type: object

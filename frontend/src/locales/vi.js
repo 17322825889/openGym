@@ -2560,6 +2560,7 @@ export default {
   'Allow': 'Cho phép',
   'Allowed {0}': 'Đã cho phép {0}',
   'Anything you type to the Coach': 'Mọi thứ bạn nhắn cho Coach',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Coach nhận các ghi nhớ tập luyện mà bạn đã xác nhận, cùng với ngày của các buổi tập được ghi kèm, nếu có.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Bạn có thể đổi ý bất cứ lúc nào tại Chia sẻ dữ liệu với AI trong menu Coach.',
   'Nothing allowed yet': 'Chưa cho phép gì',
   'Okay, nothing was sent.': 'Được rồi, chưa gửi gì cả.',

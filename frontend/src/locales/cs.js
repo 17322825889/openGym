@@ -2560,6 +2560,7 @@ export default {
   'Allow': 'Povolit',
   'Allowed {0}': 'Povoleno {0}',
   'Anything you type to the Coach': 'Cokoli, co Trenérovi napíšeš',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Trenér dostane tréninkové poznatky, které potvrdíš, a všechna data tréninků, která jsou u nich uvedena.',
   'Change your mind anytime under AI data sharing in the Coach menu.': "Rozmyslet si to můžeš kdykoli v nabídce Trenéra pod Sdílení dat s AI.",
   'Nothing allowed yet': 'Zatím nic nepovoleno',
   'Okay, nothing was sent.': 'Dobře, nic se neodeslalo.',

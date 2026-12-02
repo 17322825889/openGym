@@ -124,7 +124,15 @@ async function holdingProvider() {
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => { body += c; });
-    req.on('end', () => { seen.push(JSON.parse(body || '{}')); held.push(res); });
+    req.on('end', () => {
+      const request = JSON.parse(body);
+      seen.push(request);
+      if (request.messages[1].content.includes('"task":"distill"')) {
+        res.setHeader('content-type', 'application/json');
+        return res.end(JSON.stringify({ choices: [{ message: { content: '{"coach_contract":1,"memories":[]}' }, finish_reason: 'stop' }] }));
+      }
+      held.push(res);
+    });
     // A caller that hangs up mid-call takes its parked response with it.
     res.on('close', () => { const i = held.indexOf(res); if (i >= 0) held.splice(i, 1); });
   });
@@ -235,7 +243,7 @@ test('forgetting a profile whose job is still queued drops it before anything le
     p.answer(NOCHANGE);
     await settle('u-slot-1'); await settle('u-slot-2');
     await new Promise(r => setTimeout(r, 200));       // a job still queued would have started by now
-    assert.equal(p.seen.length, 2, 'the forgotten profile\'s payload never reached the provider');
+    assert.equal(p.seen.filter(r => r.messages[1].content.includes('"task":"review"')).length, 2, 'only the two running reviews reached the provider');
     assert.equal(jobs.status(uid).job, null);
     assert.deepEqual(jobs.readUser(uid).history, []);
 
@@ -521,7 +529,7 @@ test('an HTTPS provider is not refused for lacking a privilege drop, and runs en
     assert.equal(s.job, null);
     assert.equal(lastOutcome(uid).outcome, 'nochange');
     assert.equal(lastOutcome(uid).reading, 'Steady as she goes.');
-    assert.equal(seen.length, 1);
+    assert.equal(seen.filter(r => r.body.messages[1].content.includes('"task":"review"')).length, 1);
     assert.equal(seen[0].url, '/v1/chat/completions');
     assert.equal(seen[0].auth, undefined, 'no key configured, so no Authorization header');
     assert.equal(seen[0].body.model, 'local-model');

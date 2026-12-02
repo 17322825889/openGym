@@ -2622,6 +2622,7 @@ export default {
   'Allow': 'অনুমতি দিন',
   'Allowed {0}': '{0} তারিখে অনুমতি দেওয়া হয়েছে',
   'Anything you type to the Coach': 'কোচকে আপনি যা কিছু লেখেন',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'কোচ আপনার নিশ্চিত করা প্রশিক্ষণের স্মৃতিগুলো এবং সেগুলোর সঙ্গে নথিভুক্ত ওয়ার্কআউটের তারিখগুলো পান।',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'যেকোনো সময় মত বদলাতে পারেন: কোচ মেনুর “AI-এর সাথে ডেটা শেয়ার”-এ।',
   'Nothing allowed yet': 'এখনও কিছুর অনুমতি দেওয়া হয়নি',
   'Okay, nothing was sent.': 'ঠিক আছে, কিছুই পাঠানো হয়নি।',

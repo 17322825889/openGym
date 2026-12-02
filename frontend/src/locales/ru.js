@@ -2547,6 +2547,7 @@ export default {
   'Allow': 'Разрешить',
   'Allowed {0}': 'Разрешено {0}',
   'Anything you type to the Coach': 'Всё, что вы пишете тренеру',
+  'The Coach receives your confirmed training memories and any workout dates recorded with them.': 'Тренер получает подтверждённые вами заметки о тренировках и даты занятий, если они указаны в этих заметках.',
   'Change your mind anytime under AI data sharing in the Coach menu.': 'Передумать можно в любой момент: меню тренера, раздел «Передача данных ИИ».',
   'Nothing allowed yet': 'Пока ничего не разрешено',
   'Okay, nothing was sent.': 'Хорошо, ничего не отправлено.',

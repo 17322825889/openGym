@@ -29,6 +29,9 @@ import { handleFor } from './handle.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
+import { forgetMemory, listMemory, storeCandidates } from './memory-store.js';
+import { memoryTextError } from './core/memory-fields.js';
+import { MEMORY_CONSENT_VERSION } from './core/categories.js';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
 // live in ./core now, where the phone can import them too. Re-exported so nothing that
@@ -82,6 +85,11 @@ export function clearUser(uid) {
   if (queued >= 0) { queue.splice(queued, 1); inflight.delete(uid); }
   aborts.get(uid)?.abort();
   forgetSeq.set(uid, (forgetSeq.get(uid) || 0) + 1);
+  for (let i = distillQueue.length - 1; i >= 0; i--) {
+    if (distillQueue[i].job.uid === uid) distillQueue.splice(i, 1);
+  }
+  if (activeDistill?.uid === uid) activeDistill.controller.abort();
+  forgetMemory(uid);
   invalidateCohort();
 }
 
@@ -177,6 +185,8 @@ function archive(uid, rec, outcome) {
 /* ---------- the queue ---------- */
 
 const queue = [];
+const distillQueue = [];
+let activeDistill = null;
 let running = 0;
 const inflight = new Set();     // uids with a job queued or running (FR-07 single-flight)
 const forgetSeq = new Map();    // uid → bumped by every clearUser; a job carries the value it saw at enqueue
@@ -288,6 +298,17 @@ function pump() {
       .catch(e => console.error('coach finish failed', job.id, e)) // a failed bookkeeping write must not become an unhandled rejection
       .finally(() => { running--; inflight.delete(job.uid); pump(); });
   }
+  // Foreground jobs take priority, and at most one background call occupies
+  // either of the two provider slots. It never holds a profile's single-flight lock.
+  if (running < MAX_CONCURRENT && !activeDistill && distillQueue.length) {
+    const task = distillQueue.shift();
+    const controller = new AbortController();
+    activeDistill = { uid: task.job.uid, controller };
+    running++;
+    distill(task, controller.signal)
+      .catch(() => console.warn('coach memory: distillation failed'))
+      .finally(() => { activeDistill = null; running--; pump(); });
+  }
 }
 
 /* Why an answer was rejected, for the admin card. "Couldn't use" with no reason left people
@@ -348,6 +369,104 @@ export function setProposalHook(fn) { onProposal = fn; }
 
 /* ---------- execution ---------- */
 
+async function invokeCoach(adapter, cfg, uid, kind, payload, signal, useWeb = false) {
+  const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
+  try {
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(uid));
+    const ids = jobDir && unprivilegedIds();
+    if (ids) shareJobDir(jobDir, ids);
+    return await runPipeline({
+      adapter, cfg, kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+    });
+  } finally {
+    if (jobDir) removeJobDir(jobDir, unprivilegedIds());
+  }
+}
+
+function queueDistill(job, payload, attempt, cfg) {
+  if (job.kind !== 'review' && job.kind !== 'debrief') return;
+  if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
+  const { lang, today, unit } = payload.meta;
+  const { aggregates, window, userNote, session, previous } = payload;
+  const { summary, highlights, watch, nextTime, changes } = attempt.result || {};
+  const coachResult = attempt.nochange ? { reading: attempt.reading } :
+    { summary, highlights, watch, nextTime, changeReasons: changes?.map(change => change.why) };
+  const input = {
+    coach_contract: payloadLib.CONTRACT, task: 'distill', source: job.kind, meta: { lang, today, unit },
+    coachProfile: payload.coachProfile, coachResult,
+    trainingData: job.kind === 'review' ? { window, aggregates, userNote } : { session, previous, aggregates }
+  };
+  distillQueue.push({ job: { uid: job.uid, forgetSeq: job.forgetSeq }, input, sourceMemories: payload.longTermMemory || [],
+    provider: cfg.provider, providerOptions: cfg.providerOptions });
+}
+
+function shareableMemories(items, consent) {
+  // Archives written under older validation rules can contain private text.
+  return consent.version === MEMORY_CONSENT_VERSION
+    ? items.filter(item => !memoryTextError(item?.category, item?.text)) : [];
+}
+
+function stillAvailable(seen, current) {
+  return seen.every(prior => current.some(item => {
+    // Only the distiller's own archive snapshot has IDs. The foreground
+    // payload contains the confirmed observation and its supporting dates.
+    const sameRecord = prior.id ? item.id === prior.id : item.status === 'confirmed';
+    const dates = Array.isArray(prior.evidence) ? prior.evidence : [];
+    return sameRecord && item.category === prior.category && item.text.trim() === prior.text.trim() &&
+      dates.every(date => Array.isArray(item.evidence) && item.evidence.includes(date));
+  }));
+}
+
+async function distill({ job, input, sourceMemories, provider, providerOptions }, signal) {
+  const { uid } = job;
+  const allowed = consent => !signal.aborted && (forgetSeq.get(uid) || 0) === job.forgetSeq &&
+    !!consent?.agreedAt && cfgStore.isEnabled();
+  const snapshots = [...sourceMemories];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const consent = readState(uid)?.coach?.consent;
+    if (!allowed(consent)) return;
+    const cfg = cfgStore.load();
+    const adapter = adapterFor(cfg.provider);
+    if (provider !== cfg.provider ||
+        JSON.stringify(providerOptions) !== JSON.stringify(cfg.providerOptions) ||
+        !cfgStore.credentialFor(uid).ok || !adapter || privilegeRefusal(adapter)) return;
+    const before = listMemory(uid).items;
+    snapshots.push(...before);
+    const shared = shareableMemories(before, consent);
+    input.existingMemories = shared.map(({ category, text, status }) => ({ category, text, status }));
+    // Free text can paraphrase any observation the foreground job saw.
+    if (attempt > 0 || !stillAvailable(sourceMemories, shared)) input.coachResult = {};
+    if (JSON.stringify(input).length > payloadLib.MAX_PAYLOAD_CHARS) {
+      console.warn('coach memory: distillation input too large');
+      return;
+    }
+    const result = await invokeCoach(adapter, cfg, uid, 'distill', input, signal);
+    const currentConsent = readState(uid)?.coach?.consent;
+    if (!allowed(currentConsent)) return;
+    if (!result.ok) { console.warn('coach memory: distillation failed', result.errorClass); return; }
+    if (!result.result.memories.length) return;
+    const current = shareableMemories(listMemory(uid).items, currentConsent);
+    if (stillAvailable(shared, current)) {
+      storeCandidates(uid, input.source, result.result.memories, snapshots);
+      return;
+    }
+    // A model can paraphrase a removed observation beyond text matching. Discard
+    // the entire stale batch and extract once more from fresh inputs. If those
+    // change too, the next review or debrief can pick up independent patterns.
+  }
+}
+
+function confirmedMemories(uid) {
+  try {
+    return listMemory(uid, 'confirmed').items;
+  } catch {
+    // An unreadable optional archive must not block coaching or be overwritten here.
+    console.warn('coach memory: archive unavailable for context');
+    return [];
+  }
+}
+
 async function execute(job) {
   patchUser(job.uid, { current: { id: job.id, kind: job.kind, state: 'running', startedAt: job.startedAt } });
 
@@ -377,6 +496,7 @@ async function execute(job) {
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
+    memories: S.coach.consent.version === MEMORY_CONSENT_VERSION ? confirmedMemories(job.uid) : undefined,
     kind: job.kind,
     timeZone: job.timeZone,
     intake: job.intake,
@@ -404,28 +524,19 @@ async function execute(job) {
     return finish(job, { outcome: 'failed', errorClass: 'toolarge', detail: `payload of ${Math.round(size / 1000)}k characters` });
   }
 
-  // An HTTPS provider has no child process, so no directory for one to live in either.
-  const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
-  const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
   const ctl = new AbortController();
   aborts.set(job.uid, ctl);
   try {
-    const ids = jobDir && unprivilegedIds();
-    if (ids) shareJobDir(jobDir, ids);
-
-    const attempt = await runPipeline({
-      adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
-      // The HTTP adapters take the fetch and the abort signal they are given; the runtime
-      // adapters ignore both.
-      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
-    });
+    const attempt = await invokeCoach(adapter, cfg, job.uid, job.kind, payload, ctl.signal, useWeb);
     if (!attempt.ok) {
       // Cancelled by a forget, not failed by the provider: the log must not blame the job budget.
       const errorClass = ctl.signal.aborted ? 'forgotten' : attempt.errorClass;
       return finish(job, { outcome: 'failed', errorClass, detail: attempt.detail || whyUnusable(attempt.errors) });
     }
     if (attempt.nochange) {
-      return finish(job, { outcome: 'nochange', pending: null, detail: null, reading: attempt.reading });
+      finish(job, { outcome: 'nochange', pending: null, detail: null, reading: attempt.reading });
+      queueDistill(job, payload, attempt, cfg);
+      return;
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;
@@ -446,10 +557,10 @@ async function execute(job) {
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),
       ...attempt.result
     };
-    return finish(job, { outcome: 'ready', pending });
+    finish(job, { outcome: 'ready', pending });
+    queueDistill(job, payload, attempt, cfg);
   } finally {
     aborts.delete(job.uid);
-    if (jobDir) removeJobDir(jobDir, unprivilegedIds());
   }
 }
 

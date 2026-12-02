@@ -12,7 +12,7 @@ import { MOBILE } from './mobile.js'
 import { t, tn, getLang } from './i18n.js'
 import { useStore } from '../store/useStore.js'
 import { todayForCoach } from './coach-context.js'
-import { shareOf } from '../../../api/coach/core/categories.js'
+import { shareOf, MEMORY_CONSENT_VERSION } from '../../../api/coach/core/categories.js'
 import { useUI } from '../store/useUI.js'
 
 const POLL_MS = 3000        // a job is running: often enough to feel live
@@ -179,7 +179,19 @@ export const cohortStats = async () => DEMO ? (await demo()).demoCohort(S()) : L
 export const setCohortShare = async share => (DEMO || LOCAL()) ? { ok: true, sharing: !!share } : api('/api/coach/cohort/share', { method: 'POST', body: JSON.stringify({ share: !!share }) })
 export const resolvePending = async body => DEMO ? (await demo()).demoResolve() : LOCAL() ? (await local()).localResolve(body) : api('/api/coach/pending/resolve', { method: 'POST', body: JSON.stringify(body) })
 export const forgetCoach = async () => DEMO ? (await demo()).demoResolve() : LOCAL() ? (await local()).localForget() : api('/api/coach/forget', { method: 'POST', body: '{}' })
-export const disclosure = async () => DEMO ? (await demo()).demoDisclosure() : LOCAL() ? (await local()).localDisclosure() : api('/api/coach/disclosure')
+export async function disclosure() {
+  if (DEMO) return (await demo()).demoDisclosure()
+  if (LOCAL()) return (await local()).localDisclosure()
+  const info = await api('/api/coach/disclosure')
+  const store = useStore.getState()
+  // A running app can outlive a server upgrade. Recheck the cached capabilities if the
+  // actual disclosure changed, so the chat can offer the current intake terms.
+  if (store.config?.coach && Array.isArray(info?.categories) &&
+      info.categories.includes('longTermMemory') !== (store.config.coach.memoryConsentVersion === MEMORY_CONSENT_VERSION)) {
+    await store.refreshConfig()
+  }
+  return info
+}
 
 /**
  * Live job/proposal state.
