@@ -62,6 +62,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         }
         return json(res, status, result);
       } catch (e) {
+        if (e.status === 400) return json(res, 400, { error: e.message, code: 'invalid' });
         if (!(e instanceof MemoryError)) throw e;
         return json(res, e.code === 'not_found' ? 404 : 400, { error: e.message, code: e.code });
       }

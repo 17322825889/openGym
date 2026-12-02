@@ -4084,6 +4084,7 @@ paths:
       tags: [coach]
       operationId: updateCoachMemory
       summary: Edit memory content while preserving confirmation status
+      description: Review and debrief memories must retain at least one evidence date. Manual memories may have an empty evidence list.
       requestBody:
         required: true
         content:
@@ -4120,6 +4121,7 @@ paths:
       tags: [coach]
       operationId: confirmCoachMemory
       summary: Confirm one or more memories atomically
+      description: A pending review or debrief memory with no evidence must be edited to include a training date before it can be confirmed.
       requestBody:
         required: true
         content:

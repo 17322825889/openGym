@@ -43,12 +43,13 @@ export function listMemory(uid, status = null) {
   const { items } = read(uid);
   return { items: status ? items.filter(i => i.status === status) : items, counts: counts(items) };
 }
-function fields(input) {
+function fields(input, source) {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
   const error = memoryTextError(input.category, text);
   if (error) invalid(error);
   const evidence = input.evidence === undefined ? [] : input.evidence;
   if (!Array.isArray(evidence) || evidence.length > 10 || !evidence.every(validDate)) invalid('invalid evidence dates');
+  if (source !== 'manual' && !evidence.length) invalid('training evidence required');
   return { category: input.category, text, evidence: [...new Set(evidence)].sort() };
 }
 function findItem(items, id) {
@@ -71,7 +72,7 @@ function insert(items, values, source) {
 }
 export function addMemory(uid, input) {
   const doc = read(uid);
-  const item = insert(doc.items, fields(input), 'manual');
+  const item = insert(doc.items, fields(input, 'manual'), 'manual');
   save(uid, doc);
   return { item, counts: counts(doc.items) };
 }
@@ -79,7 +80,7 @@ export function updateMemory(uid, input) {
   if (!['text', 'category', 'evidence'].some(k => Object.hasOwn(input, k))) invalid('no editable fields');
   const doc = read(uid);
   const item = findItem(doc.items, input.id);
-  const edited = fields({ ...item, ...input });
+  const edited = fields({ ...item, ...input }, item.source);
   Object.assign(item, edited, { updatedAt: Date.now() });
   save(uid, doc);
   return { item, counts: counts(doc.items) };
@@ -91,6 +92,9 @@ export function confirmMemory(uid, input) {
   const doc = read(uid);
   const items = [...new Set(ids)].map(id => findItem(doc.items, id));
   const pending = items.filter(i => i.status === 'pending');
+  // Older versions allowed an edit to remove all evidence. Check the entire
+  // pending batch before confirming any item so the user can correct it.
+  for (const item of pending) fields(item, item.source);
   for (const item of pending) Object.assign(item, { status: 'confirmed', updatedAt: Date.now() });
   if (pending.length) save(uid, doc);
   return { confirmed: pending.length, items, counts: counts(doc.items) };
@@ -110,7 +114,15 @@ function comparisonText(text) {
     .replace(/^(?:(?:该)?用户(?:表示|反馈|提到)?[：:,，]?\s*|(?:the (?:user|lifter) (?:reports|says)(?: that)?)\s+)/, '')
     .replace(/偏好|偏爱|更喜欢/g, '喜欢')
     .replace(/\b(?:the|a|an)\s+/g, '').replace(/\bprefers\b/g, 'prefer')
-    .replace(/[\s，,。!！;；]+/g, ' ').trim().replace(/\.$/, '');
+    .replace(/[\s，,。!！;；]+/g, ' ').trim().replace(/\.$/, '')
+    .replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu, '$1')
+    // Aspect markers before repeated observations don't change the frequency.
+    // Keep the count, unit, and negation in the comparison key.
+    .replace(/已(?:经)?(?=连续|反复|多次)/g, '')
+    .replace(/连续([一二两三四五六七八九十])(?=次|组|天|周)/g,
+      (_, count) => '连续' + (count === '两' ? 2 : '零一二三四五六七八九十'.indexOf(count)))
+    .replace(/(连续[零一二两三四五六七八九十百\d]+(?:次|组|天|周))(?:都|均)(?=[未没不])/g, '$1')
+    .replace(/没(?:有)?(?=达到|完成)/g, '未');
 }
 function matches(a, b) {
   return a.category === b.category && comparisonText(a.text) === comparisonText(b.text);
@@ -124,8 +136,7 @@ export function storeCandidates(uid, source, memories, previousItems) {
   const doc = read(uid);
   let changed = false;
   for (const candidate of memories) {
-    const value = fields(candidate);
-    if (!value.evidence.length) invalid('training evidence required');
+    const value = fields(candidate, source);
     const item = doc.items.find(i => matches(i, value));
     if (!item) {
       if (previousItems.some(i => matches(i, value))) continue;

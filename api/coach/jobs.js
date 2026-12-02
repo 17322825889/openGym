@@ -30,6 +30,7 @@ import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
 import { forgetMemory, listMemory, storeCandidates } from './memory-store.js';
+import { memoryTextError } from './core/memory-fields.js';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
 // live in ./core now, where the phone can import them too. Re-exported so nothing that
@@ -409,7 +410,9 @@ async function distill({ job, input, provider, providerOptions }, signal) {
       JSON.stringify(providerOptions) !== JSON.stringify(cfg.providerOptions) ||
       !cfgStore.credentialFor(uid).ok || !adapter || privilegeRefusal(adapter)) return;
   const before = listMemory(uid).items;
-  input.existingMemories = before.map(({ category, text, status }) => ({ category, text, status }));
+  // Archives written under older validation rules can contain private text.
+  input.existingMemories = before.filter(item => !memoryTextError(item?.category, item?.text))
+    .map(({ category, text, status }) => ({ category, text, status }));
   if (JSON.stringify(input).length > payloadLib.MAX_PAYLOAD_CHARS) {
     console.warn('coach memory: distillation input too large');
     return;

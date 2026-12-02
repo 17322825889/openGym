@@ -79,34 +79,84 @@ test('invalid inputs and private details are rejected before writing', async () 
   assert.equal((await api(user, 'POST', base + '/update', { id: 'x', status: 'confirmed' })).status, 400);
 });
 
-test('registered memory routes work over HTTP with a real session and survive client sync', async t => {
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', INVITE_ONLY: '' }
-  });
-  const ended = once(child, 'exit');
-  t.after(async () => { child.kill(); await ended; });
-  const port = await boundPort(child);
-  let cookie = '';
-  async function request(method, route, body) {
-    return fetch('http://127.0.0.1:' + port + route, {
+test('HTTP memory operations respect ownership and survive client sync and server restart', async t => {
+  async function launch() {
+    const child = spawn(process.execPath, ['server.js'], {
+      cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: '0', ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', INVITE_ONLY: '' }
+    });
+    const ended = once(child, 'exit');
+    const stop = async () => { if (!child.killed) child.kill(); await ended; };
+    t.after(stop);
+    return { port: await boundPort(child), stop };
+  }
+  let server = await launch();
+  async function request(cookie, method, route, body) {
+    return fetch('http://127.0.0.1:' + server.port + route, {
       method, headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', Cookie: cookie },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   }
-  assert.equal((await request('GET', base)).status, 401);
-  const registered = await request('POST', '/api/register/password', { name: 'Memory Tester', password: randomBytes(20).toString('hex') });
-  assert.equal(registered.status, 200);
-  cookie = registered.headers.getSetCookie()[0].split(';')[0];
-  const added = await request('POST', base, entry);
+  async function register(name) {
+    const res = await request('', 'POST', '/api/register/password', { name, password: randomBytes(20).toString('hex') });
+    assert.equal(res.status, 200);
+    return { id: (await res.json()).user.id, cookie: res.headers.getSetCookie()[0].split(';')[0] };
+  }
+  assert.equal((await request('', 'GET', base)).status, 401);
+  const owner = await register('Memory Tester');
+  const other = await register('Second Tester');
+  for (const raw of ['null', '[]', '{']) {
+    const invalid = await fetch('http://127.0.0.1:' + server.port + base, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', Cookie: owner.cookie }, body: raw
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).code, 'invalid');
+  }
+  const added = await request(owner.cookie, 'POST', base, entry);
   assert.equal(added.status, 201);
   const { item } = await added.json();
-  assert.equal((await request('PUT', '/api/data', { state: sampleState() })).status, 200);
-  assert.deepEqual((await (await request('GET', base + '?status=confirmed')).json()).items, [item]);
-  assert.equal((await request('POST', base + '/update', { id: item.id, text: 'Prefers ring rows.' })).status, 200);
-  assert.equal((await request('POST', base + '/confirm', { id: item.id })).status, 200);
-  assert.equal((await request('POST', base + '/delete', { id: item.id })).status, 200);
-  assert.deepEqual((await (await request('GET', base)).json()).items, []);
+  const otherItem = await (await request(other.cookie, 'POST', base, entry)).json();
+  store.storeCandidates(owner.id, 'review', [{ ...entry, text: 'Likes ring rows.' }], []);
+  const [pending] = (await (await request(owner.cookie, 'GET', base + '?status=pending')).json()).items;
+  for (const [action, body] of [['update', { id: pending.id, text: 'Changed.' }], ['confirm', { id: pending.id }], ['delete', { id: pending.id }]]) {
+    assert.equal((await request(other.cookie, 'POST', base + '/' + action, body)).status, 404);
+  }
+  const mixed = await request(owner.cookie, 'POST', base + '/confirm', { ids: [pending.id, otherItem.item.id] });
+  assert.equal(mixed.status, 404);
+  assert.deepEqual((await (await request(owner.cookie, 'GET', base + '?status=pending')).json()).items, [pending]);
+  const confirmed = await (await request(owner.cookie, 'POST', base + '/confirm', { id: pending.id })).json();
+  assert.equal(confirmed.confirmed, 1);
+  const edit = await request(owner.cookie, 'POST', base + '/update', { id: pending.id, text: 'Prefers ring rows.' });
+  assert.equal(edit.status, 200);
+  const edited = (await edit.json()).item;
+  assert.equal((await request(owner.cookie, 'POST', base + '/delete', { id: item.id })).status, 200);
+  assert.equal((await request(owner.cookie, 'PUT', '/api/data', { state: sampleState() })).status, 200);
+  await server.stop();
+  server = await launch();
+  const readBack = await request(owner.cookie, 'GET', base + '?status=confirmed');
+  assert.equal(readBack.status, 200);
+  assert.deepEqual(await readBack.json(), { items: [edited], counts: { total: 1, confirmed: 1, pending: 0 } });
+  assert.deepEqual((await (await request(other.cookie, 'GET', base)).json()).items, [otherItem.item]);
+});
+
+test('AI memories retain evidence across edits before and after confirmation', async () => {
+  for (const source of ['review', 'debrief']) {
+    const uid = 'edit-evidence-' + source;
+    store.storeCandidates(uid, source, [entry], []);
+    const [candidate] = store.listMemory(uid).items;
+    const { id } = candidate;
+    for (const status of ['pending', 'confirmed']) {
+      if (status === 'confirmed') await api(uid, 'POST', base + '/confirm', { id });
+      const before = store.listMemory(uid).items;
+      const response = await api(uid, 'POST', base + '/update', { id, text: 'Changed.', source: 'manual', evidence: [] });
+      assert.equal(response.status, 400);
+      assert.equal(response.body.code, 'invalid');
+      assert.deepEqual(store.listMemory(uid).items, before);
+    }
+    const updated = await api(uid, 'POST', base + '/update', { id, evidence: ['2026-11-13'] });
+    assert.equal(updated.status, 200);
+    assert.deepEqual(updated.body.item.evidence, ['2026-11-13']);
+  }
 });
 
 test('confirmation is atomic and repeatable; edits do not confirm AI candidates', async () => {
@@ -125,6 +175,21 @@ test('confirmation is atomic and repeatable; edits do not confirm AI candidates'
   assert.equal(first.body.confirmed, 2);
   assert.equal((await api(uid, 'POST', base + '/confirm', { id: ids[0] })).body.confirmed, 0);
   assert.equal((await api(uid, 'GET', base + '?status=confirmed')).body.items.length, 2);
+});
+
+test('a legacy pending memory with missing evidence can be repaired and then confirmed', async () => {
+  const uid = 'legacy-evidence';
+  store.storeCandidates(uid, 'review', [entry, { ...entry, text: 'Prefers neutral grips.' }], []);
+  const archive = JSON.parse(fs.readFileSync(docPath(uid)));
+  archive.items[1].evidence = [];
+  fs.writeFileSync(docPath(uid), JSON.stringify(archive));
+  const ids = archive.items.map(item => item.id);
+  const rejected = await api(uid, 'POST', base + '/confirm', { ids });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.code, 'invalid');
+  assert.deepEqual(store.listMemory(uid).items, archive.items);
+  assert.equal((await api(uid, 'POST', base + '/update', { id: ids[1], evidence: entry.evidence })).status, 200);
+  assert.equal((await api(uid, 'POST', base + '/confirm', { ids })).body.confirmed, 2);
 });
 
 test('merge evidence without overwriting decisions, edited text or deleted records', () => {
@@ -169,6 +234,39 @@ test('empty AI output does not create an archive and a damaged archive is never 
   fs.writeFileSync(docPath(uid), '{truncated');
   assert.throws(() => store.addMemory(uid, entry), SyntaxError);
   assert.equal(fs.readFileSync(docPath(uid), 'utf8'), '{truncated');
+});
+
+test('reviews and debriefs merge repeated observations across minor wording changes', () => {
+  const uid = 'plateau-evidence';
+  const first = { category: 'plateau', text: '卧推连续三次未达到目标次数。', evidence: ['2026-11-06'] };
+  store.storeCandidates(uid, 'review', [first], []);
+  const [original] = store.listMemory(uid).items;
+  const again = { ...first, text: '卧推已连续三次未达到目标次数。', evidence: ['2026-11-13'] };
+  store.storeCandidates(uid, 'debrief', [again], [original]);
+  assert.deepEqual(store.listMemory(uid).counts, { total: 1, pending: 1, confirmed: 0 });
+  store.confirmMemory(uid, { id: original.id });
+  const latest = { ...first, text: '用户反馈：卧推，已经连续3次均没有达到目标次数。', evidence: ['2026-11-20'] };
+  store.storeCandidates(uid, 'review', [latest], store.listMemory(uid).items);
+  const [merged] = store.listMemory(uid).items;
+  assert.equal(merged.id, original.id);
+  assert.equal(merged.text, first.text);
+  assert.equal(merged.status, 'confirmed');
+  assert.deepEqual(merged.evidence, [...first.evidence, ...again.evidence, ...latest.evidence]);
+  store.storeCandidates(uid, 'review', [latest], [merged]);
+  assert.deepEqual(store.listMemory(uid).items, [merged]);
+});
+
+test('similar wording preserves load, side, frequency, conditions and negation', () => {
+  const uid = 'distinct-observations';
+  const text = '左手以12.5kg划船，已连续三次在最后一组感到不适。';
+  const original = store.addMemory(uid, { category: 'injury', text }).item;
+  const variants = [text.replace('左手', '右手'), text.replace('12.5kg', '15kg'),
+    text.replace('三次', '两次'), text.replace('最后一组', '第一组'), text.replace('感到', '没有感到')];
+  for (const variant of variants) {
+    store.storeCandidates(uid, 'review', [{ category: 'injury', text: variant, evidence: entry.evidence }], store.listMemory(uid).items);
+  }
+  assert.deepEqual(store.listMemory(uid, 'confirmed').items, [original]);
+  assert.deepEqual(store.listMemory(uid, 'pending').items.map(i => i.text), variants);
 });
 
 test('eviction prefers the oldest pending item and preserves monthly summaries', () => {
@@ -246,6 +344,24 @@ for (const [kind, outcome] of [['review','nochange'], ['review','ready'], ['debr
     assert.equal((await api(uid, 'POST', base + '/confirm', { id: saved.id })).body.confirmed, 1);
   });
 }
+
+test('distill omits private legacy memories while the owner can still correct them', async t => {
+  const uid = 'private-history';
+  setup(uid);
+  const safe = store.addMemory(uid, entry).item;
+  const legacy = { ...safe, id: 'mem_000000000abc', category: 'injury', text: '训练备注：医生诊断是肩袖损伤。' };
+  const archive = JSON.parse(fs.readFileSync(docPath(uid)));
+  archive.items.push(legacy);
+  fs.writeFileSync(docPath(uid), JSON.stringify(archive));
+  const seen = provider(t, async input => input.task === 'distill'
+    ? { coach_contract: 1, memories: [] } : { coach_contract: 1, nochange: true, reading: 'Steady.' });
+  jobs.enqueue(uid, { kind: 'review' });
+  await until(() => seen.length === 2);
+  assert.deepEqual(seen[1].existingMemories, [{ category: safe.category, text: safe.text, status: safe.status }]);
+  assert.deepEqual(store.listMemory(uid).items, [safe, legacy]);
+  const corrected = await api(uid, 'POST', base + '/update', { id: legacy.id, text: '卧推时肩部不适。' });
+  assert.equal(corrected.status, 200);
+});
 
 test('distill failure leaves the original review available', async t => {
   const uid = 'failed-distill';

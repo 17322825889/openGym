@@ -40,6 +40,28 @@ test('an unsupported evidence date gets one repair and a second failure stays un
   assert.equal((await run(payload, [bad, bad])).errorClass, 'unusable');
 });
 
+test('an already cancelled distillation never calls the provider', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const adapter = { spawns: true, invoke: () => assert.fail('provider called after cancellation') };
+  const result = await runPipeline({ adapter, kind: 'distill', cfg: {}, payload, invokeOpts: { signal: controller.signal } });
+  assert.deepEqual(result, { ok: false, errorClass: 'forgotten' });
+});
+
+test('a CLI returning invalid output after consent withdrawal gets no repair request', async () => {
+  const controller = new AbortController();
+  const reply = Promise.withResolvers();
+  let calls = 0;
+  const adapter = { spawns: true, async invoke() { calls++; return reply.promise; } };
+  const pending = runPipeline({ adapter, kind: 'distill', cfg: {}, payload, invokeOpts: { signal: controller.signal } });
+  assert.equal(calls, 1);
+  controller.abort();
+  reply.resolve({ code: 0, text: 'unusable answer' });
+  const result = await pending;
+  assert.equal(calls, 1);
+  assert.deepEqual(result, { ok: false, errorClass: 'forgotten' });
+});
+
 test('the whole batch must meet the contract before it can be persisted', () => {
   const invalid = [null, { memories: [] }, answer(null), answer(Array(4).fill(item)),
     ...[null, { ...item, category: 'new' }, { ...item, text: ' ' }, { ...item, text: '字'.repeat(201) },
