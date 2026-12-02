@@ -51,6 +51,7 @@ import '../coach.css'
 import { isoRun } from '../lib/bidi.js'
 
 import { semesterDays } from '../lib/semester-advice.js'
+import SemesterRecovery from '../components/SemesterRecovery.jsx'
 import SemesterAdvice from '../components/SemesterAdvice.jsx'
 
 export default function CoachChat() {
@@ -247,6 +248,7 @@ export default function CoachChat() {
     </div>
 
     <div className="msgs">
+      {ready && <SemesterRecovery S={S} update={update} reviewAt={pending?.kind === 'review' ? pending.createdAt : last?.kind === 'review' && ['ready', 'nochange', 'applied', 'dismissed'].includes(last.outcome) ? last.at : 0} />}
       {ready && <SemesterAdvice S={S} update={update} />}
       <Bubble role="coach">{t('Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.')}</Bubble>
 

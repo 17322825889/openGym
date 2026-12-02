@@ -42,3 +42,8 @@ export function semesterToday(now, tz) {
     return new Date(now).toISOString().slice(0, 10)
   }
 }
+
+// Keep the acknowledgement with its period so the existing per-entry sync and deletion stamps apply.
+export function endedForReview(map, reviewDay) {
+  return listPeriods(map).filter(([, p]) => p.end < reviewDay && p.recoveryConfirmedEnd !== p.end)
+}

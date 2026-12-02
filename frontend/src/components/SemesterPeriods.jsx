@@ -3,6 +3,7 @@ import { todayISO, uid } from '../lib/format.js'
 import { useStore } from '../store/useStore.js'
 import { periodTypes, validPeriod, listPeriods } from '../../../api/coach/core/semester-periods.js'
 
+import SemesterRecovery from './SemesterRecovery.jsx'
 import SemesterAdvice from './SemesterAdvice.jsx'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
@@ -46,6 +47,7 @@ export default function SemesterPeriods({ S, update }) {
       <label>备注（可选）<input className="field" maxLength={200} value={note} onChange={e => setNote(e.target.value)} /></label>
       <Button variant="primary" icon="plus" type="submit">添加时段</Button>
     </form>
+    <SemesterRecovery S={S} update={update} />
     <SemesterAdvice S={S} update={update} />
     <div role="status" className="small muted">{trouble ? '连接异常，请恢复连接后确认时段已同步。' : message}</div>
     {!rows.length && <p className="small muted">还没有学期时段。</p>}

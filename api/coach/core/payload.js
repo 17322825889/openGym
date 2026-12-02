@@ -10,7 +10,7 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
-import { semesterToday, semesterWindow } from './semester-periods.js';
+import { endedForReview, semesterToday, semesterWindow } from './semester-periods.js';
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
@@ -641,6 +641,13 @@ export function build(S, opts = {}) {
   };
   if (S.semesterPeriods && (p.task === 'create' || p.task === 'review')) {
     const today = semesterToday(now, opts.timeZone || S.reminder?.tz)
+    if (p.task === 'review') {
+      const ended = endedForReview(S.semesterPeriods, today)
+      if (ended.length) {
+        p.meta.today = today
+        p.endedSemesterPeriods = ended.map(([, { type, start, end }]) => ({ type, start, end }))
+      }
+    }
     const periods = semesterWindow(S.semesterPeriods, today)
     if (periods.length) {
       p.meta.today = today
