@@ -91,7 +91,12 @@ export function applySemester(S, preview, today = todayISO()) {
   const current = previewSemester(S, preview.date, preview.rid, today)
   if (!current || JSON.stringify(current) !== JSON.stringify(preview)) return false
   if (current.adapt) {
-    return applyAdapt(S, current.adapt, current.adapt.changes.map(c => c.id)).applied.length > 0
+    const edits = current.adapt.changes
+    const { applied } = applyAdapt(S, current.adapt, edits.map(c => c.id))
+    for (const edit of edits) {
+      if (applied.includes(edit.id)) S.active.entries[edit.entry].semesterAdjusted = true
+    }
+    return applied.length > 0
   }
   const key = 'semester:' + preview.date + ':' + preview.rid
   if (S.sessionTargets?.[key]?.used) return false

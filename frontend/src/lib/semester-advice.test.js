@@ -1,3 +1,4 @@
+import { buildCombinedEntries } from './session-merge.js'
 import { expect, it } from 'vitest'
 import { build } from '../../../api/coach/core/payload.js'
 import { semesterDays, previewSemester, applySemester } from './semester-advice.js'
@@ -76,4 +77,18 @@ it('allows other scheduled routines during a workout and preserves logged rows w
   expect(applySemester(S, p, day)).toBe(true)
   expect(S.active.entries[0].sets).toEqual([logged, { r: 8 }])
   expect(S.routines[0].ex[0].sets).toBe(3)
+})
+
+it('starts a combined Pull + Leg workout with exactly the confirmed Pull sets', () => {
+  const S = make()
+  const [, pull, leg] = buildStarterPlan('ppl').routines
+  S.routines = [pull, leg]
+  S.week = { 3: [pull.id, leg.id] }
+  const preview = previewSemester(S, day, pull.id, day)
+  expect(applySemester(S, preview, day)).toBe(true)
+  const { entries } = buildCombinedEntries({ ...S, active: { d: day } }, S.week[3])
+  const firstPull = entries.find(e => e.rid === pull.id)
+  expect(firstPull.sets.filter(s => !s.warmup)).toHaveLength(3)
+  expect(firstPull.planned.sets).toBe(4)
+  expect(entries.find(e => e.rid === leg.id).sets.filter(s => !s.warmup)).toHaveLength(4)
 })

@@ -1,3 +1,4 @@
+import { semesterSetLabel } from '../lib/workout-model.js'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
@@ -376,6 +377,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // An entry built before plans were stamped, and a freestyle one, has no plan to show.
   const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
   const planLine = (() => {
+    const semester = semesterSetLabel(entry)
+    if (semester) return <div className="small planline" style={{ marginBottom: 4 }}>{semester}</div>
     if (!planned) return null
     const today = entry.target || {}
     // A pyramid reads as its targets, as on the routine row: "12 · 8 · 6 · Max · 12", never the

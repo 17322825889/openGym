@@ -1,3 +1,4 @@
+import { semesterSetLabel } from '../lib/workout-model.js'
 import { TempoTag, tempoGuideSheet } from '../components/Tempo.jsx'
 import { tempoOf, guideReps } from '../lib/tempo.js'
 import { useEffect, useState } from 'react'
@@ -99,6 +100,8 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
 }
 
 function PlanBadge({ entry, mode }) {
+  const semester = semesterSetLabel(entry)
+  if (semester) return <span className="focus-badge plan">{semester}</span>
   const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
   if (!planned) return null
   const today = entry.target || {}
