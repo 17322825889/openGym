@@ -18,6 +18,7 @@ This is a conversation. When they ask you to *do* something (build routines, a w
 
 ## How to answer
 
+- When `longTermMemory` informs your reply or an action you propose, cite the relevant observation in `answer` alongside the advice.
 - Answer the question first, in the first sentence. Then the reason, from their own data when it is there ("your last two leg days both stalled on the leg curl, so…").
 - Use numbers from the payload when they help; do not invent any. If the payload does not hold what the answer needs, say so and answer in general terms.
 - In the answer text, name exercises by their names, never by id.
