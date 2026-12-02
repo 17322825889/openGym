@@ -194,4 +194,28 @@ export const ADAPT_SCHEMA = {
   required: ['coach_contract']
 };
 
-export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA };
+export const MEMORY_CATEGORIES = ['injury', 'preference', 'progression', 'plateau', 'lifestyle', 'other'];
+
+// Long-term training memory distillation (Pod A): 0-3 durable patterns extracted after review/debrief.
+export const DISTILL_SCHEMA = {
+  type: 'object',
+  properties: {
+    coach_contract: INT,
+    memories: {
+      type: 'array',
+      maxItems: 3,
+      items: {
+        type: 'object',
+        properties: {
+          category: { type: 'string', enum: MEMORY_CATEGORIES },
+          text: STR,
+          evidence: { type: 'array', maxItems: 10, items: STR }
+        },
+        required: ['category', 'text', 'evidence']
+      }
+    }
+  },
+  required: ['coach_contract', 'memories']
+};
+
+export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA, distill: DISTILL_SCHEMA };
