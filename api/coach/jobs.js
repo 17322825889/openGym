@@ -396,34 +396,64 @@ function queueDistill(job, payload, attempt, cfg) {
     coachProfile: payload.coachProfile, coachResult,
     trainingData: job.kind === 'review' ? { window, aggregates, userNote } : { session, previous, aggregates }
   };
-  distillQueue.push({ job: { uid: job.uid, forgetSeq: job.forgetSeq }, input,
+  distillQueue.push({ job: { uid: job.uid, forgetSeq: job.forgetSeq }, input, sourceMemories: payload.longTermMemory || [],
     provider: cfg.provider, providerOptions: cfg.providerOptions });
 }
 
-async function distill({ job, input, provider, providerOptions }, signal) {
+function shareableMemories(items, consent) {
+  // Archives written under older validation rules can contain private text.
+  return consent.version === MEMORY_CONSENT_VERSION
+    ? items.filter(item => !memoryTextError(item?.category, item?.text)) : [];
+}
+
+function stillAvailable(seen, current) {
+  return seen.every(prior => current.some(item => {
+    // Only the distiller's own archive snapshot has IDs. The foreground
+    // payload contains the confirmed observation and its supporting dates.
+    const sameRecord = prior.id ? item.id === prior.id : item.status === 'confirmed';
+    const dates = Array.isArray(prior.evidence) ? prior.evidence : [];
+    return sameRecord && item.category === prior.category && item.text.trim() === prior.text.trim() &&
+      dates.every(date => Array.isArray(item.evidence) && item.evidence.includes(date));
+  }));
+}
+
+async function distill({ job, input, sourceMemories, provider, providerOptions }, signal) {
   const { uid } = job;
   const allowed = consent => !signal.aborted && (forgetSeq.get(uid) || 0) === job.forgetSeq &&
     !!consent?.agreedAt && cfgStore.isEnabled();
-  const consent = readState(uid)?.coach?.consent;
-  if (!allowed(consent)) return;
-  const cfg = cfgStore.load();
-  const adapter = adapterFor(cfg.provider);
-  if (provider !== cfg.provider ||
-      JSON.stringify(providerOptions) !== JSON.stringify(cfg.providerOptions) ||
-      !cfgStore.credentialFor(uid).ok || !adapter || privilegeRefusal(adapter)) return;
-  const before = listMemory(uid).items;
-  // Archives written under older validation rules can contain private text.
-  input.existingMemories = consent.version === MEMORY_CONSENT_VERSION
-    ? before.filter(item => !memoryTextError(item?.category, item?.text)).map(({ category, text, status }) => ({ category, text, status }))
-    : [];
-  if (JSON.stringify(input).length > payloadLib.MAX_PAYLOAD_CHARS) {
-    console.warn('coach memory: distillation input too large');
-    return;
+  const snapshots = [...sourceMemories];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const consent = readState(uid)?.coach?.consent;
+    if (!allowed(consent)) return;
+    const cfg = cfgStore.load();
+    const adapter = adapterFor(cfg.provider);
+    if (provider !== cfg.provider ||
+        JSON.stringify(providerOptions) !== JSON.stringify(cfg.providerOptions) ||
+        !cfgStore.credentialFor(uid).ok || !adapter || privilegeRefusal(adapter)) return;
+    const before = listMemory(uid).items;
+    snapshots.push(...before);
+    const shared = shareableMemories(before, consent);
+    input.existingMemories = shared.map(({ category, text, status }) => ({ category, text, status }));
+    // Free text can paraphrase any observation the foreground job saw.
+    if (attempt > 0 || !stillAvailable(sourceMemories, shared)) input.coachResult = {};
+    if (JSON.stringify(input).length > payloadLib.MAX_PAYLOAD_CHARS) {
+      console.warn('coach memory: distillation input too large');
+      return;
+    }
+    const result = await invokeCoach(adapter, cfg, uid, 'distill', input, signal);
+    const currentConsent = readState(uid)?.coach?.consent;
+    if (!allowed(currentConsent)) return;
+    if (!result.ok) { console.warn('coach memory: distillation failed', result.errorClass); return; }
+    if (!result.result.memories.length) return;
+    const current = shareableMemories(listMemory(uid).items, currentConsent);
+    if (stillAvailable(shared, current)) {
+      storeCandidates(uid, input.source, result.result.memories, snapshots);
+      return;
+    }
+    // A model can paraphrase a removed observation beyond text matching. Discard
+    // the entire stale batch and extract once more from fresh inputs. If those
+    // change too, the next review or debrief can pick up independent patterns.
   }
-  const result = await invokeCoach(adapter, cfg, uid, 'distill', input, signal);
-  if (!allowed(readState(uid)?.coach?.consent)) return;
-  if (result.ok) storeCandidates(uid, input.source, result.result.memories, before);
-  else console.warn('coach memory: distillation failed', result.errorClass);
 }
 
 function confirmedMemories(uid) {

@@ -18,6 +18,7 @@ import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
+import { resolveMemoryCitations } from './memory-citations.js';
 
 /**
  * One attempt: prompt → provider → parse → validate.
@@ -89,6 +90,8 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   const answer = kind === 'create' && isChangeList(parsed.value)
     ? changesOntoPlan(payload.refine?.previous, parsed.value) || parsed.value
     : parsed.value;
+  const citationError = resolveMemoryCitations(answer, payload, kind);
+  if (citationError) return { ok: false, repairable: !repair, errors: [citationError], raw: r.text, errorClass: 'unusable' };
   const checked = kind === 'review'
     ? validateReview(parsed.value, payload.plan, { customIds, equipment, offered, noDumbbells, machines })
     : kind === 'debrief'

@@ -481,6 +481,107 @@ test('distill omits private legacy memories while the owner can still correct th
   assert.equal(corrected.status, 200);
 });
 
+for (const edit of ['delete', 'rewrite', 'remove-date']) {
+  test('distillation respects a memory ' + edit + ' during the foreground review', async t => {
+    const uid = 'review-memory-' + edit;
+    const date = setup(uid);
+    const old = { ...entry, evidence: [date] };
+    const item = store.addMemory(uid, old).item;
+    const fresh = { category: 'lifestyle', text: 'Trains on Friday mornings.', evidence: [date] };
+    const gate = Promise.withResolvers();
+    const seen = provider(t, input => input.task === 'review' ? gate.promise
+      : { coach_contract: 1, memories: [old, fresh] });
+    const job = jobs.enqueue(uid, { kind: 'review' });
+    try {
+      await until(() => seen.length === 1);
+      assert.deepEqual(seen[0].longTermMemory, [old]);
+      const result = edit === 'delete' ? await api(uid, 'POST', base + '/delete', { id: item.id })
+        : await api(uid, 'POST', base + '/update', edit === 'rewrite'
+          ? { id: item.id, text: 'Prefers bodyweight rows.' } : { id: item.id, evidence: [] });
+      assert.equal(result.status, 200);
+    } finally {
+      gate.resolve({ coach_contract: 1, nochange: true, reading: 'Keep the pulling work. {{memory:1}}' });
+    }
+    await until(() => store.listMemory(uid).items.some(m => m.text === fresh.text));
+    assert.equal(jobs.status(uid).last.id, job.id);
+    assert.equal(jobs.status(uid).last.outcome, 'nochange');
+    assert.equal(seen.length, 2);
+    assert.deepEqual(seen[1].coachResult, {});
+    const items = store.listMemory(uid).items;
+    assert.deepEqual(items.filter(m => m.status === 'pending').map(m => m.text), [fresh.text]);
+    const kept = items.filter(m => m.status === 'confirmed');
+    if (edit === 'delete') assert.deepEqual(kept, []);
+    else {
+      assert.equal(kept.length, 1);
+      assert.equal(kept[0].id, item.id);
+      assert.equal(kept[0].text, edit === 'rewrite' ? 'Prefers bodyweight rows.' : old.text);
+      assert.deepEqual(kept[0].evidence, edit === 'remove-date' ? [] : [date]);
+    }
+  });
+}
+
+for (const edit of ['delete', 'rewrite']) {
+  test('a concurrent ' + edit + ' invalidates even paraphrases in the active distillation', async t => {
+    const uid = edit + '-during-distillation';
+    const date = setup(uid);
+    const kept = store.addMemory(uid, { ...entry, evidence: [date] }).item;
+    const later = { category: 'other', text: 'Logs per-hand load.', evidence: [date] };
+    const paraphrase = { ...later, text: 'Dumbbell numbers in the journal represent the weight of a single bell.' };
+    const fresh = { category: 'lifestyle', text: 'Trains in the mornings.', evidence: [date] };
+    const reviewing = Promise.withResolvers();
+    const extracting = Promise.withResolvers();
+    const seen = provider(t, input => {
+      if (input.task === 'review') return reviewing.promise;
+      return input.existingMemories.some(m => m.text === later.text) ? extracting.promise
+        : { coach_contract: 1, memories: [fresh] };
+    });
+    jobs.enqueue(uid, { kind: 'review' });
+    try {
+      await until(() => seen.length === 1);
+      const added = await api(uid, 'POST', base, later);
+      assert.equal(added.status, 201);
+      reviewing.resolve({ coach_contract: 1, nochange: true, reading: 'Steady.' });
+      await until(() => seen.length === 2);
+      assert.deepEqual(seen[1].coachResult, { reading: 'Steady.' });
+      assert.ok(seen[1].existingMemories.some(m => m.text === later.text));
+      const id = added.body.item.id;
+      const res = edit === 'delete' ? await api(uid, 'POST', base + '/delete', { id })
+        : await api(uid, 'POST', base + '/update', { id, text: 'Logs total load.' });
+      assert.equal(res.status, 200);
+    } finally {
+      reviewing.resolve({ coach_contract: 1, nochange: true, reading: 'Steady.' });
+      extracting.resolve({ coach_contract: 1, memories: [paraphrase, fresh] });
+    }
+    await until(() => store.listMemory(uid).counts.pending > 0);
+    assert.equal(seen.length, 3);
+    assert.deepEqual(seen[2].coachResult, {});
+    assert.ok(!seen[2].existingMemories.some(m => m.text === later.text));
+    const preserved = store.listMemory(uid, 'confirmed').items;
+    assert.deepEqual(preserved[0], kept);
+    assert.deepEqual(preserved.slice(1).map(m => m.text), edit === 'delete' ? [] : ['Logs total load.']);
+    assert.deepEqual(store.listMemory(uid, 'pending').items.map(m => m.text), [fresh.text]);
+    assert.equal(jobs.capState(uid).used, 1);
+  });
+}
+
+test('a second edit during re-extraction discards that batch without another retry', async t => {
+  const uid = 'unstable-extraction';
+  const date = setup(uid);
+  const original = store.addMemory(uid, { ...entry, evidence: [date] }).item;
+  const reply = { coach_contract: 1, memories: [{ ...entry, text: 'Prefers pulling work.', evidence: [date] }] };
+  const seen = provider(t, input => {
+    if (input.task === 'review') return { coach_contract: 1, nochange: true, reading: 'Steady.' };
+    const text = input.existingMemories[0].text === original.text ? 'Likes chin-ups.' : 'Likes leg presses.';
+    store.updateMemory(uid, { id: original.id, text });
+    return reply;
+  });
+  jobs.enqueue(uid, { kind: 'review' });
+  await until(() => seen.length === 3);
+  await turn();
+  assert.equal(seen.length, 3);
+  assert.deepEqual(store.listMemory(uid).items.map(m => m.text), ['Likes leg presses.']);
+});
+
 test('distill failure leaves the original review available', async t => {
   const uid = 'failed-distill';
   setup(uid);

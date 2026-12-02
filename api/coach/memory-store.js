@@ -144,8 +144,10 @@ export function storeCandidates(uid, source, memories, previousItems) {
       changed = true;
       continue;
     }
-    const prior = previousItems.find(i => i.id === item.id);
-    const dates = value.evidence.filter(d => !prior?.evidence.includes(d) || item.evidence.includes(d));
+    // The foreground coach and the distiller may have seen different versions.
+    // Preserve a date removed after either snapshot even if the other is newer.
+    const prior = previousItems.filter(i => i.id === item.id || (!i.id && matches(i, value)));
+    const dates = value.evidence.filter(d => item.evidence.includes(d) || !prior.some(i => i.evidence?.includes(d)));
     const evidence = [...new Set([...item.evidence, ...dates])].sort().slice(-10);
     if (JSON.stringify(evidence) === JSON.stringify(item.evidence)) continue;
     Object.assign(item, { evidence, updatedAt: Date.now() });

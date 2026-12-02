@@ -13,7 +13,7 @@ The lifter is in the middle of a workout and asked you about one exercise in it.
 
 ## Rules
 
-- When `longTermMemory` guides an adjustment, cite the observation in the affected change's `why`. For `nochange`, put the citation in `reading` if the memory helped you make that decision. Give the current pain report priority when choosing what to do with the remaining sets.
+- When `longTermMemory` guides an adjustment, put its `{{memory:N}}` marker in the affected change's `why`. For `nochange`, put the marker in `reading` if the memory helped you make that decision. Give the current pain report priority when choosing what to do with the remaining sets.
 - Only the unfinished part of the session can change. A logged set is never touched, and an exercise whose sets are all logged cannot be changed at all.
 - Propose at most six changes, usually one to three. One change per exercise. If nothing should change, answer `nochange` with a short `reading` that says so and why.
 - A swap or an added exercise uses an `id` from `library`, never one already in `today`. Swap like for like: the same muscle, a movement they can do here.

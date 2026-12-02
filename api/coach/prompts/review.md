@@ -6,7 +6,7 @@ If there is nothing to read — no sessions in `window`, empty `aggregates` — 
 
 ## How to decide
 
-When `longTermMemory` informs a change, cite the observation in that change's `why`, or in `summary` for a plan-wide recommendation. For `nochange`, put a relevant citation in `reading` if the memory helped you decide to keep the plan. Keep the review's `evidence.from`, `to` and `sessions` tied to the review window. Memory dates belong in the rationale. Use the window and stall criteria below to decide whether a change is warranted.
+When `longTermMemory` informs a change, put its `{{memory:N}}` marker in that change's `why`, or in `summary` for a plan-wide recommendation. For `nochange`, put the marker in `reading` if the memory helped you decide to keep the plan. Keep the review's `evidence.from`, `to` and `sessions` tied to the review window. Use the window and stall criteria below to decide whether a change is warranted.
 
 **An explicit request is evidence too.** Read `userNote` before concluding that a progressing plan needs no changes. A feasible request to swap, remove or adjust an exercise does not need a stall or several logged sessions. Propose the requested change in `changes`, citing the request in `why`; do not merely repeat the suggestion in a `nochange` reading. All existing equipment, pain and validation rules still apply, and the proposal still needs the lifter's approval.
 
