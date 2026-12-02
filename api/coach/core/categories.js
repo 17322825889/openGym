@@ -13,6 +13,9 @@ export const DATA_CATEGORIES = Object.freeze([
 ]);
 // The separate per-profile memory archive is available only to server jobs.
 export const SERVER_DATA_CATEGORIES = Object.freeze([...DATA_CATEGORIES, 'longTermMemory']);
+// Profile consent versions. Only the server disclosure includes the memory archive.
+export const BASE_CONSENT_VERSION = 3;
+export const MEMORY_CONSENT_VERSION = 4;
 
 /* What else the Coach may read, each with its own switch under "What the Coach sees" (stored in
  * S.coach.share). `on` is the default for a profile that never touched the switch. Health is off

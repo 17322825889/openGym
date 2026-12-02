@@ -326,6 +326,9 @@ paths:
                         type: string
                         description: Provider id, e.g. `anthropic`, `compatible`, `fixture`.
                       providerLabel: { type: string, description: Human-readable provider name. }
+                      memoryConsentVersion:
+                        type: integer
+                        description: Profile consent version for sharing confirmed training memories with the server Coach. Absent on servers without memory support.
                       authMode:
                         type: string
                         enum: [instance, profile]
@@ -374,7 +377,7 @@ paths:
                   value:
                     invite_only: true
                     allow_guest: false
-                    coach: { enabled: true, provider: compatible, providerLabel: "OpenAI-compatible endpoint", authMode: instance, community: false }
+                    coach: { enabled: true, provider: compatible, providerLabel: "OpenAI-compatible endpoint", authMode: instance, memoryConsentVersion: 4, community: false }
                 passwordLogin: { value: { invite_only: true, allow_guest: false, password_login: true } }
                 media: { value: { invite_only: false, allow_guest: true, media: { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 60, audioMB: 2, quotaMB: 200, workouts: true, sounds: true, avatar: true } } }
 

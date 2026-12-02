@@ -72,7 +72,7 @@ export default function CoachChat() {
   const coachMode = coachLocal?.mode
 
   const ok = gate.ok
-  const ready = ok && hasConsent(S) && !!S.coach?.profile
+  const ready = ok && hasConsent(S, gate.consentVersion) && !!S.coach?.profile
   // Not before the store has loaded: a cold start straight on #/coach would otherwise read an
   // empty state, decide there is no consent, and bounce a consenting user into the intake. Nor
   // before the server said for this session whether it has a Coach (lib/use-coach-gate.js).

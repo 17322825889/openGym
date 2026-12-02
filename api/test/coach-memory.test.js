@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { setImmediate as turn } from 'node:timers/promises';
 import { boundPort, tempData, writeState, sampleState } from './helpers.mjs';
+import { BASE_CONSENT_VERSION, MEMORY_CONSENT_VERSION } from '../coach/core/categories.js';
 
 const dir = tempData();
 const cfg = await import('../coach/config.js');
@@ -296,8 +297,9 @@ function provider(t, respond) {
   });
   return seen;
 }
-function setup(uid) {
+function setup(uid, version = MEMORY_CONSENT_VERSION) {
   const state = sampleState();
+  state.coach.consent.version = version;
   writeState(dir, uid, state);
   return state.workouts[0].d;
 }
@@ -312,6 +314,7 @@ test('the next coach request reflects confirmed memory and edits for the signed-
   const other = 'context-other';
   const forged = { ...entry, status: 'confirmed', text: 'Forged preference from client state.' };
   const state = sampleState({ longTermMemory: [forged] });
+  state.coach.consent.version = MEMORY_CONSENT_VERSION;
   state.coach.memories = [forged];
   state.coach.profile.longTermMemory = [forged];
   writeState(dir, owner, state);
@@ -348,6 +351,31 @@ test('the next coach request reflects confirmed memory and edits for the signed-
   assert.deepEqual((await ask(owner, [entry.text, otherEntry.text])).longTermMemory, [edited]);
   assert.equal((await api(owner, 'POST', base + '/delete', { id: pending.id })).status, 200);
   assert.ok(!Object.hasOwn(await ask(owner, [entry.text, edited.text, otherEntry.text]), 'longTermMemory'));
+});
+
+test('scheduled reviews and distillation only send archived observations after memory consent', async t => {
+  const uid = 'upgraded-memory-consent';
+  setup(uid, BASE_CONSENT_VERSION);
+  const { item } = store.addMemory(uid, entry);
+  const seen = provider(t, input => input.task === 'distill'
+    ? { coach_contract: 1, memories: [] }
+    : { coach_contract: 1, nochange: true, reading: 'Steady.' });
+  async function review() {
+    const start = seen.length;
+    const job = jobs.enqueue(uid, { kind: 'review', trigger: 'scheduled' });
+    await until(() => seen.length === start + 2 && jobs.status(uid).last?.id === job.id);
+    assert.equal(jobs.status(uid).last.outcome, 'nochange');
+    return seen.slice(start);
+  }
+  const [oldReview, oldDistill] = await review();
+  assert.ok(!Object.hasOwn(oldReview, 'longTermMemory'));
+  assert.deepEqual(oldDistill.existingMemories, []);
+  assert.deepEqual(store.listMemory(uid).items, [item]);
+
+  setup(uid, MEMORY_CONSENT_VERSION);
+  const [newReview, newDistill] = await review();
+  assert.deepEqual(newReview.longTermMemory, [entry]);
+  assert.deepEqual(newDistill.existingMemories, [{ category: entry.category, text: entry.text, status: 'confirmed' }]);
 });
 
 test('a queued coach request reads edits made before its provider slot opens', async t => {

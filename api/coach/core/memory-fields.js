@@ -17,7 +17,11 @@ export function memoryEvidenceError(evidence, source) {
 const sensitive = [
   /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i,
   /(?:^|\D)(?:1[3-9]\d{9}|\d{17}[\dXx]|\+?\d{10,15}|\(?\d{3}\)?[ -]\d{3}[ -]\d{4})(?!\d)/,
-  /身份证|学号|手[机機]号|住址|家庭地址|居住地址|宿舍号|寝室号|姓名[是为：:]|我叫|(?:宿舍|寝室)\s*[A-Z\d-]+/i,
+  /身份证|学号|手[机機]号|住址|家庭地址|居住地址|姓名\s*[是为為:=]|我叫/i,
+  // A room identifier can include a letter prefix. Durations and set counts describe training.
+  /(?:宿舍|[寝寢]室)\s*(?:[号號]|(?:[:=#]\s*)?(?!\d+\s*(?:分[钟鐘]|小[时時]|[秒次组組]))(?:[A-Z]+[ -]?)?\d)/i,
+  // A personal field at the start of a clause, distinct from e.g. “动作名字：哑铃划船”.
+  /(?:^|[\s,.;:!?()、。])(?:我的|本人(?:的)?|用[户戶](?:的)?)?名字\s*[:=]/,
   /\b(?:student (?:id|number)|phone number|home address|dorm (?:room )?(?:number|\d)|my name is)\b/i,
   // Numbered streets and buildings. Keep ordinary training distances such
   // as "3 miles on the road" distinct from a house number and street name.

@@ -82,3 +82,10 @@ test('private text and malformed evidence are dropped while valid manual observa
   assert.deepEqual(build(sampleState(), { ...opts, memories: [...bad, manual] }).longTermMemory,
     [{ category: manual.category, text: manual.text, evidence: [] }]);
 });
+
+test('confirmed legacy records omit personal name and dorm labels while exercise names and settings survive', () => {
+  const safe = record('动作名字：哑铃划船，常在宿舍训练。');
+  const memories = [record('宿舍：B-301。'), record('名字：测试甲。'), safe];
+  const p = build(sampleState(), { kind: 'ask', handle, memories });
+  assert.deepEqual(p.longTermMemory, [{ category: safe.category, text: safe.text, evidence }]);
+});

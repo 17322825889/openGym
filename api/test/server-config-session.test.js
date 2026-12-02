@@ -59,6 +59,7 @@ test('GET /api/config: the login flags are public, the Coach block needs a sessi
   assert.equal(signedIn.allow_guest, false);
   assert.equal(signedIn.coach.enabled, true);
   assert.equal(signedIn.coach.provider, 'fixture');
+  assert.equal(signedIn.coach.memoryConsentVersion, 4);
 
   // The paired mobile app carries the same token in a header, and boot() reads this route with it.
   const paired = await config({ Authorization: `Bearer ${mint(UID)}` });

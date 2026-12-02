@@ -16,24 +16,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachIntake from './CoachIntake.jsx'
 import { requestPlan, disclosure, coachVia } from '../lib/coach-api.js'
 import { CONSENT_VERSION, CATEGORY_TEXT } from '../lib/coach.js'
+import { BASE_CONSENT_VERSION } from '../../../api/coach/core/categories.js'
 import { setLang } from '../lib/i18n.js'
 import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, config: null, search: '', nav: vi.fn(), toast: vi.fn() }
+  const state = { S: null, user: null, config: null, mobile: false, coachLocal: null, search: '', nav: vi.fn(), toast: vi.fn(), syncNow: vi.fn() }
   state.snapshot = () => ({
     S: state.S,
     user: state.user,
     config: state.config,
-    coachLocal: null,
+    coachLocal: state.coachLocal,
     ready: true,
     refreshConfig: async () => state.config,
+    syncNow: state.syncNow,
     update: mut => mut(state.S),
   })
   return state
 })
+vi.mock('../lib/mobile.js', async importOriginal => ({
+  ...await importOriginal(), get MOBILE() { return mocks.mobile },
+}))
 vi.mock('../store/useStore.js', () => {
   const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
@@ -67,10 +72,13 @@ const fresh = () => ({
 
 beforeEach(() => {
   mocks.S = fresh()
+  mocks.mobile = false
+  mocks.coachLocal = null
   mocks.user = { uid: 'u1', name: 'Ana' }
   mocks.config = { coach: { enabled: true } }
   mocks.search = ''
   mocks.nav.mockReset(); mocks.toast.mockReset()
+  mocks.syncNow.mockReset().mockResolvedValue({ status: 'ok' })
   vi.mocked(requestPlan).mockReset().mockResolvedValue({})
   vi.mocked(disclosure).mockReset().mockResolvedValue(null)
   vi.mocked(coachVia).mockReturnValue('server')
@@ -151,7 +159,7 @@ describe('CoachIntake — the consent screen', () => {
   it('agreeing records the version the app checks for, and opens the first question', () => {
     mount()
     tap('button', 'I understand')
-    expect(mocks.S.coach.consent.version).toBe(CONSENT_VERSION)
+    expect(mocks.S.coach.consent.version).toBe(BASE_CONSENT_VERSION)
     expect(Date.parse(mocks.S.coach.consent.agreedAt)).not.toBeNaN()
     expect(mocks.S.coach.profile).toBe(null)          // nothing else written yet
     expect(eyebrow()).toBe('Your goal')
@@ -201,18 +209,36 @@ describe('CoachIntake — the consent screen', () => {
     expect(mocks.nav).toHaveBeenCalledWith('/plan')
   })
 
-  it('a returning athlete whose consent is out of date reads the new terms only, then goes back to the Coach', () => {
+  it('a returning athlete reads the new terms and waits for the consent update before returning to chat', async () => {
     // CONSENT_VERSION moved (the training line now names the session notes). The chat's redirect
     // used to replay all seven questions and end in a new plan request.
-    mocks.S.coach = { consent: { agreedAt: '2026-09-01T00:00:00Z', version: CONSENT_VERSION - 1 }, profile: { goal: 'strength', experience: 'intermediate', daysPerWeek: 3 }, chat: [] }
+    mocks.config.coach.memoryConsentVersion = CONSENT_VERSION
+    mocks.S.coach = { consent: { agreedAt: '2026-09-01T00:00:00Z', version: BASE_CONSENT_VERSION }, profile: { goal: 'strength', experience: 'intermediate', daysPerWeek: 3 }, chat: [] }
     mount()
     expect(eyebrow()).toBe('Before we start')
     expect(all('.ob-dot')).toHaveLength(0)
+    expect(host.textContent).toContain('your confirmed training memories')
+    const pending = Promise.withResolvers()
+    mocks.syncNow.mockReturnValue(pending.promise)
     tap('button', 'I understand')
+    expect(mocks.syncNow).toHaveBeenCalledTimes(1)
+    expect(footBtn().disabled).toBe(true)
+    expect(mocks.nav).not.toHaveBeenCalled()
+    await act(async () => { pending.resolve({ status: 'ok' }) })
     expect(mocks.S.coach.consent.version).toBe(CONSENT_VERSION)
     expect(mocks.S.coach.profile.goal).toBe('strength')            // the answers stay as they were
     expect(mocks.nav).toHaveBeenCalledWith('/coach', { replace: true })
     expect(vi.mocked(requestPlan)).not.toHaveBeenCalled()
+  })
+
+  it('keeps an offline consent upgrade on this device and tells the athlete it is waiting to sync', async () => {
+    mocks.config.coach.memoryConsentVersion = CONSENT_VERSION
+    mocks.S.coach = { consent: { agreedAt: '2026-09-01', version: BASE_CONSENT_VERSION }, profile: { goal: 'strength' } }
+    mocks.syncNow.mockResolvedValue({ status: 'offline' })
+    mount(); tap('button', 'I understand'); await settle()
+    expect(mocks.S.coach.consent.version).toBe(CONSENT_VERSION)
+    expect(mocks.toast).toHaveBeenCalledWith('Waiting to sync')
+    expect(mocks.nav).toHaveBeenCalledWith('/coach', { replace: true })
   })
 
   it('the training line names the session notes, which the Coach reads', () => {
@@ -221,6 +247,30 @@ describe('CoachIntake — the consent screen', () => {
     mount()
     const training = all('.ob-consent-row').find(r => r.querySelector('b').textContent === 'Your logged training')
     expect(training.textContent).toContain('your session notes')
+  })
+
+  it('consenting on a BYOK phone does not authorize its paired server to send memories', async () => {
+    mocks.mobile = true
+    mocks.coachLocal = { mode: 'byok' }
+    mocks.config.coach.memoryConsentVersion = CONSENT_VERSION
+    mocks.S.coach = { profile: { goal: 'strength' } }
+    vi.mocked(coachVia).mockReturnValue('device')
+    mount(); await settle()
+    expect(host.textContent).not.toContain('confirmed training memories')
+    tap('button', 'I understand')
+    expect(mocks.S.coach.consent.version).toBe(BASE_CONSENT_VERSION)
+    expect(mocks.syncNow).not.toHaveBeenCalled()
+
+    mocks.coachLocal = { mode: 'server' }
+    vi.mocked(coachVia).mockReturnValue('server')
+    vi.mocked(disclosure).mockResolvedValue({ categories: ['plan', 'longTermMemory'] })
+    mount(); await settle()
+    expect(eyebrow()).toBe('Before we start')
+    expect(host.textContent).toContain('your confirmed training memories')
+    tap('button', 'I understand')
+    await settle()
+    expect(mocks.S.coach.consent.version).toBe(CONSENT_VERSION)
+    expect(requestPlan).not.toHaveBeenCalled()
   })
 
   it('lists the built-in categories first, then whatever the server says actually goes', async () => {
@@ -232,6 +282,8 @@ describe('CoachIntake — the consent screen', () => {
     expect(all('.ob-consent-row')).toHaveLength(2)
     expect(host.textContent).toContain('Sent straight to api.anthropic.com with your own API key')
     expect(host.textContent).not.toContain('confirmed training memories')
+    tap('button', 'I understand')
+    expect(mocks.S.coach.consent.version).toBe(BASE_CONSENT_VERSION)
   })
 
   it('names the instance owner as the payer when the server is the one calling', async () => {
@@ -240,6 +292,8 @@ describe('CoachIntake — the consent screen', () => {
     expect(host.textContent).toContain('Sent to Anthropic, running on this server under the instance owner')
     expect(host.textContent.match(/your confirmed training memories and any workout dates recorded with them/g)).toHaveLength(1)
     expect(host.textContent).not.toContain('longTermMemory')
+    tap('button', 'I understand')
+    expect(mocks.S.coach.consent.version).toBe(CONSENT_VERSION)
   })
 
   it('names the provider when the phone pays but there is no host to name', async () => {
@@ -263,10 +317,13 @@ describe('CoachIntake — the consent screen', () => {
   })
 
   it('shows a category the app has no copy for under its own key', async () => {
+    mocks.config.coach.memoryConsentVersion = CONSENT_VERSION // Stale config: the actual disclosure wins.
     vi.mocked(disclosure).mockResolvedValue({ categories: ['plan', 'sleep'], providerLabel: 'x', payer: 'instance' })
     mount(); await settle()
     expect(all('.ob-consent-row').map(r => r.querySelector('b').textContent)).toEqual(['Your plan', 'sleep'])
     expect(host.textContent).not.toContain('confirmed training memories')
+    tap('button', 'I understand')
+    expect(mocks.S.coach.consent.version).toBe(BASE_CONSENT_VERSION)
   })
 
   it('names every category in the app’s language', async () => {

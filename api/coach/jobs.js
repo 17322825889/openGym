@@ -31,6 +31,7 @@ import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
 import { forgetMemory, listMemory, storeCandidates } from './memory-store.js';
 import { memoryTextError } from './core/memory-fields.js';
+import { MEMORY_CONSENT_VERSION } from './core/categories.js';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
 // live in ./core now, where the phone can import them too. Re-exported so nothing that
@@ -401,9 +402,10 @@ function queueDistill(job, payload, attempt, cfg) {
 
 async function distill({ job, input, provider, providerOptions }, signal) {
   const { uid } = job;
-  const allowed = () => !signal.aborted && (forgetSeq.get(uid) || 0) === job.forgetSeq &&
-    !!readState(uid)?.coach?.consent?.agreedAt && cfgStore.isEnabled();
-  if (!allowed()) return;
+  const allowed = consent => !signal.aborted && (forgetSeq.get(uid) || 0) === job.forgetSeq &&
+    !!consent?.agreedAt && cfgStore.isEnabled();
+  const consent = readState(uid)?.coach?.consent;
+  if (!allowed(consent)) return;
   const cfg = cfgStore.load();
   const adapter = adapterFor(cfg.provider);
   if (provider !== cfg.provider ||
@@ -411,14 +413,15 @@ async function distill({ job, input, provider, providerOptions }, signal) {
       !cfgStore.credentialFor(uid).ok || !adapter || privilegeRefusal(adapter)) return;
   const before = listMemory(uid).items;
   // Archives written under older validation rules can contain private text.
-  input.existingMemories = before.filter(item => !memoryTextError(item?.category, item?.text))
-    .map(({ category, text, status }) => ({ category, text, status }));
+  input.existingMemories = consent.version === MEMORY_CONSENT_VERSION
+    ? before.filter(item => !memoryTextError(item?.category, item?.text)).map(({ category, text, status }) => ({ category, text, status }))
+    : [];
   if (JSON.stringify(input).length > payloadLib.MAX_PAYLOAD_CHARS) {
     console.warn('coach memory: distillation input too large');
     return;
   }
   const result = await invokeCoach(adapter, cfg, uid, 'distill', input, signal);
-  if (!allowed()) return;
+  if (!allowed(readState(uid)?.coach?.consent)) return;
   if (result.ok) storeCandidates(uid, input.source, result.result.memories, before);
   else console.warn('coach memory: distillation failed', result.errorClass);
 }
@@ -462,7 +465,7 @@ async function execute(job) {
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
-    memories: confirmedMemories(job.uid),
+    memories: S.coach.consent.version === MEMORY_CONSENT_VERSION ? confirmedMemories(job.uid) : undefined,
     kind: job.kind,
     intake: job.intake,
     note: job.note,

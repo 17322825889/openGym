@@ -80,12 +80,15 @@ async function save(next) {
 
 export async function hasAiConsent(target) {
   if (!target) return false
-  return !!(await load()).list[target.key]
+  const saved = (await load()).list[target.key]
+  return !!saved && (!includesServerMemory(target) || saved.longTermMemory === true)
 }
+const includesServerMemory = target => target.via === 'server' && target.categories?.includes('longTermMemory')
 export async function allowAi(target) {
   const c = await load()
   const { key, via, provider, host, name } = target
-  await save({ list: { ...c.list, [key]: { via, provider, host, name, at: new Date().toISOString() } } })
+  await save({ list: { ...c.list, [key]: { via, provider, host, name, at: new Date().toISOString(),
+    ...(includesServerMemory(target) ? { longTermMemory: true } : {}) } } })
 }
 export async function withdrawAi(key) {
   const c = await load()
