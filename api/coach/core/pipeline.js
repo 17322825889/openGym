@@ -13,6 +13,7 @@
 import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
+import { validateDistill } from './distill.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
@@ -57,6 +58,12 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   if (parsed.error) return { ok: false, repairable: !repair, errors: [parsed.error], raw: r.text, errorClass: 'unusable' };
   if (!contractOK(parsed.value)) {
     return { ok: false, repairable: !repair, errors: [`coach_contract must be ${CONTRACT}`], raw: r.text, errorClass: 'unusable' };
+  }
+
+  if (kind === 'distill') {
+    const checked = validateDistill(parsed.value, payload);
+    if (checked.errors) return { ok: false, repairable: !repair, errors: checked.errors, raw: r.text, errorClass: 'unusable' };
+    return { ok: true, result: { memories: checked.memories } };
   }
 
   // Everything above is transport: did the provider answer, is there a JSON object in what it

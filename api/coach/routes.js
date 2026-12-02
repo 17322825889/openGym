@@ -7,6 +7,7 @@
 import { candidatesFor, discoverLocal } from './core/local-discovery.js';
 import * as cfgStore from './config.js';
 import * as jobs from './jobs.js';
+import { MemoryError, listMemory, addMemory, updateMemory, confirmMemory, deleteMemory } from './memory-store.js';
 import { computeCohort } from './cohort.js';
 import { adapterFor } from './adapters/index.js';
 import * as chatgptPlan from './chatgpt-plan.js';
@@ -46,9 +47,34 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     if (e instanceof jobs.CoachError) return json(res, HTTP_FOR[e.code] || 400, { error: USER_ERROR[e.code] || e.message, code: e.code });
     throw e;
   };
+  function memoryRoute(operation, status = 200) {
+    return async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      try {
+        let result;
+        if (operation === listMemory) {
+          const query = new URL(req.url, 'http://localhost').searchParams;
+          result = listMemory(user.id, query.get('status'));
+        } else {
+          const body = await readBody(req);
+          if (!body || typeof body !== 'object' || Array.isArray(body)) throw new MemoryError('invalid', 'expected an object');
+          result = operation(user.id, body);
+        }
+        return json(res, status, result);
+      } catch (e) {
+        if (!(e instanceof MemoryError)) throw e;
+        return json(res, e.code === 'not_found' ? 404 : 400, { error: e.message, code: e.code });
+      }
+    };
+  }
 
   return {
     /* ------------------------------ user ------------------------------ */
+    'GET /api/coach/memory': memoryRoute(listMemory),
+    'POST /api/coach/memory': memoryRoute(addMemory, 201),
+    'POST /api/coach/memory/update': memoryRoute(updateMemory),
+    'POST /api/coach/memory/confirm': memoryRoute(confirmMemory),
+    'POST /api/coach/memory/delete': memoryRoute(deleteMemory),
 
     // What the consent screen has to disclose, straight from the module that builds payloads,
     // so the screen cannot drift from what actually leaves (FR-09). Signed in only: the screen
