@@ -619,3 +619,24 @@ describe('CoachIntake — the editor behind ?edit=1', () => {
     expect(mocks.S.coach.chat.map(m => m.kind)).toEqual(['text', 'intake'])
   })
 })
+
+it('keeps the edited campus equipment on retry and preserves an existing gym', async () => {
+  const old = { id: 'old', name: 'Home', equipment: ['band'] }
+  mocks.S.equipProfiles = [old]
+  mocks.S.activeEquipId = old.id
+  mocks.S.equipFilterOn = true
+  mount(); walkTo('Equipment')
+  tap('button', '宿舍徒手'); tap('button', '校园健身房')
+  tap('.ob-chips .chip', 'dumbbell')
+  expect(mocks.S.equipProfiles).toHaveLength(1)
+  walkTo('Almost there')
+  vi.mocked(requestPlan).mockRejectedValueOnce(new Error('busy'))
+  cont(); await settle()
+  cont(); await settle()
+  expect(mocks.S.equipProfiles).toHaveLength(2)
+  expect(mocks.S.equipProfiles[0].equipment).toEqual(['band'])
+  const active = mocks.S.equipProfiles.find(g => g.id === mocks.S.activeEquipId)
+  expect(active.equipment).toContain('barbell')
+  expect(active.equipment).not.toContain('dumbbell')
+  expect(requestPlan.mock.lastCall[0].equipment).toEqual(active.equipment)
+})

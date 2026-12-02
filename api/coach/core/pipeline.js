@@ -89,6 +89,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
       ? validateAdapt(parsed.value, payload.today, { customIds, equipment, offered, noDumbbells, machines })
       : validatePlan(answer, {
       customIds, equipment, offered, noDumbbells, machines,
+      strictEquipment: payload.strictEquipment === true,
       workingWeights: payload.history?.workingWeights,
       daysPerWeek: payload.coachProfile?.daysPerWeek
     });

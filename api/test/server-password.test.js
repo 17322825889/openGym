@@ -644,3 +644,16 @@ test('a disabled account is refused even with the right password', async t => {
   assert.equal(r.status, 403);
   assert.equal(r.cookie, null);
 });
+
+test('campus equipment profile and edited selection survive signing out and back in', async t => {
+  const h = await startServer(t, { users: [withPassword('u1', 'Campus')] })
+  const { cookie } = await login(h, 'Campus', GOOD)
+  const gym = { id: 'gym1', name: 'Campus', campusTemplate: 'campus', equipment: ['body weight', 'barbell'], accV: 3 }
+  const state = { activeEquipId: gym.id, equipFilterOn: true, equipProfiles: [gym] }
+  assert.equal((await h.req('PUT', '/api/data', { cookie, body: { state, baseRev: 0 } })).status, 200)
+  assert.equal((await h.req('POST', '/api/logout', { cookie })).status, 200)
+  const next = await login(h, 'Campus', GOOD)
+  const saved = (await h.req('GET', '/api/data', { cookie: next.cookie })).body.state
+  assert.equal(saved.activeEquipId, gym.id)
+  assert.deepEqual(saved.equipProfiles, [gym])
+})

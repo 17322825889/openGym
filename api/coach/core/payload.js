@@ -682,6 +682,16 @@ export function build(S, opts = {}) {
   if (p.coachProfile && !p.coachProfile.equipment.length) {
     p.coachProfile.equipment = cleanProfile({ equipment: activeEquipment(S) }).equipment;
   }
+  if (p.task === 'create') {
+    const gym = S.equipFilterOn && list(S.equipProfiles).find(g => g?.id === S.activeEquipId)
+    const selected = ['dorm', 'campus'].includes(opts.intake?.campusTemplate) ? opts.intake : gym
+    if (selected && ['dorm', 'campus'].includes(selected.campusTemplate)) {
+      p.strictEquipment = true
+      p.coachProfile ??= cleanProfile({})
+      p.coachProfile.equipment = cleanProfile({ equipment: selected.equipment }).equipment
+      if (!p.coachProfile.equipment.includes('body weight')) p.coachProfile.equipment.push('body weight')
+    }
+  }
   // Owning no dumbbells (the app's switch) wins over an equipment answer that lists them: they go
   // from what the model is told it has, and the validator turns a dumbbell lift away (noDumbbells).
   // The gym's machine list (#923) narrows the machine exercises the same way, in the library slice
@@ -821,6 +831,15 @@ export function build(S, opts = {}) {
   if (opts.kind !== 'debrief' && opts.kind !== 'adapt') {
     const said = conversation(coach, [opts.note, opts.refine]);
     if (said.length) p.conversation = said;
+  }
+  if (p.strictEquipment) {
+    const have = p.coachProfile.equipment
+    p.library = p.library.filter(ex => {
+      const item = LIB_BY_ID.get(ex.id)
+      return item && (item.eq === 'body weight' || have.includes(item.eq))
+        && (item.needs || []).every(key => have.includes(key))
+        && (!p.machines || !item.mk || p.machines.includes(item.mk))
+    })
   }
   return p;
 }

@@ -7,6 +7,8 @@ import { useStore } from './store/useStore.js'
 import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, equipmentOf, byCategory, smOf, searchExercises, similarExercises, exOr, isAssisted, betterWeight, beatsWeight, isCustomEx } from './lib/exercises.js'
+import CampusEquipmentTemplates from './components/CampusEquipmentTemplates.jsx'
+import { addCampusGym } from './lib/campus-equipment.js'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
@@ -2309,6 +2311,7 @@ export function swapGroupSheet(choose) {
 function EquipmentProfileSheet({ profile, close }) {
   const update = useStore(s => s.update)
   const nameRef = useRef(null)
+  const [template, setTemplate] = useState(null)
   const [checked, setChecked] = useState(new Set(profile ? profileEquipment(profile) : []))
   // The machines (#923) are cards of their own, one sheet deeper: null until they are edited
   // there, so a profile saved without touching them keeps its machine fields exactly as they were.
@@ -2333,11 +2336,15 @@ function EquipmentProfileSheet({ profile, close }) {
         const p = s.equipProfiles.find(x => x.id === profile.id)
         if (p) { p.name = name; p.equipment = fields.equipment; p.accV = ACC_V; if (fields.machines) p.machines = fields.machines; if (kit.length) p.kit = kit; else delete p.kit }
       } else {
-        const p = newProfile(name); p.equipment = fields.equipment
+        const p = template ? addCampusGym(s, template, fields.equipment, name) : newProfile(name)
+        p.equipment = fields.equipment
         if (kit.length) p.kit = kit
         if (fields.machines?.length) p.machines = fields.machines
-        s.equipProfiles.push(p)
-        if (!s.activeEquipId) s.activeEquipId = p.id
+        if (!template) s.equipProfiles.push(p)
+        if (!s.activeEquipId) {
+          s.activeEquipId = p.id
+          if (template) s.equipFilterOn = true
+        }
       }
     })
     close()
@@ -2348,6 +2355,12 @@ function EquipmentProfileSheet({ profile, close }) {
     <div className="muted small" style={{ marginBottom: 14 }}>
       {t('Name it after where you train (like "Home" or "Gym"), then tick what you’ve got there.')}
     </div>
+    {!profile && <CampusEquipmentTemplates selected={template?.id} onSelect={next => {
+      if (!nameRef.current.value.trim() || nameRef.current.value === template?.name) nameRef.current.value = next.name
+      setTemplate(next)
+      setChecked(new Set(next.equipment))
+      setKinds(null)
+    }} />}
     <TextField ref={nameRef} defaultValue={profile?.name || ''} placeholder={t('Profile name')} maxLength={40} />
     <div style={{ height: 12 }} />
     <div className="chips">

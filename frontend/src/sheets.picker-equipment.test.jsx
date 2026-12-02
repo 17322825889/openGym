@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { exercisePicker } from './sheets.jsx'
+import { exercisePicker, equipmentProfileSheet } from './sheets.jsx'
 
 const mounted = []
 
@@ -61,4 +61,25 @@ describe('exercise picker equipment filter', () => {
     expect(isOn(eqAfter)).toBe(true)
     expect(isOn(chipByText(host, 'Any equipment'))).toBe(false)
   })
+})
+
+it.each(['宿舍徒手', '校园健身房'])('previews, edits and saves %s in a new equipment profile', label => {
+  equipmentProfileSheet(null)
+  const host = renderTop()
+  act(() => chipByText(host, label).click())
+  expect(useStore.getState().S.equipProfiles || []).toHaveLength(0)
+  expect(host.querySelector('input').value).toBe(label)
+  const dumbbell = chipByText(host, 'dumbbell')
+  expect(isOn(dumbbell)).toBe(label === '校园健身房')
+  act(() => dumbbell.click())
+  act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Save').click())
+  const S = useStore.getState().S
+  const p = S.equipProfiles.find(g => g.id === S.activeEquipId)
+  expect(p.name).toBe(label)
+  expect(S.equipFilterOn).toBe(true)
+  expect(p.equipment.includes('dumbbell')).toBe(label === '宿舍徒手')
+  equipmentProfileSheet(p)
+  const editor = renderTop()
+  expect(isOn(chipByText(editor, 'dumbbell'))).toBe(label === '宿舍徒手')
+  expect(chipByText(editor, label)).toBeUndefined()
 })
