@@ -1,7 +1,7 @@
 import { buildCombinedEntries } from './session-merge.js'
 import { expect, it } from 'vitest'
 import { build } from '../../../api/coach/core/payload.js'
-import { semesterDays, previewSemester, applySemester } from './semester-advice.js'
+import { semesterDays, previewSemester, applySemester, canRestoreSemester, restoreSemester } from './semester-advice.js'
 import { buildSessionEntries } from './session-start.js'
 const day = '2026-12-02'
 const period = (type, start, end) => ({ type, start, end, note: 'private note' })
@@ -91,4 +91,39 @@ it('starts a combined Pull + Leg workout with exactly the confirmed Pull sets', 
   expect(firstPull.sets.filter(s => !s.warmup)).toHaveLength(3)
   expect(firstPull.planned.sets).toBe(4)
   expect(entries.find(e => e.rid === leg.id).sets.filter(s => !s.warmup)).toHaveLength(4)
+})
+
+it('can restore before starting, then preview the original workload again', () => {
+  const S = make()
+  const p = previewSemester(S, day, 'r', day)
+  expect(applySemester(S, p, day)).toBe(true)
+  expect(canRestoreSemester(S, day, 'r')).toBe(true)
+  expect(restoreSemester(S, day, 'r')).toBe(true)
+  expect(canRestoreSemester(S, day, 'r')).toBe(false)
+  expect(previewSemester(S, day, 'r', day)).toEqual(p)
+})
+it.each([true, false])('restores running sets without changing a logged row, saved originals %s', saved => {
+  const S = make()
+  applySemester(S, previewSemester(S, day, 'r', day), day)
+  S.active = { id: 'active', d: day, routineId: 'r', entries: [] }
+  S.active.entries = buildCombinedEntries(S, ['r']).entries
+  const e = S.active.entries[0]
+  if (!saved) delete e.semesterOriginalRows
+  Object.assign(e.sets[0], { done: true, w: 44, r: 7 })
+  const logged = structuredClone(e.sets[0])
+  expect(e.sets).toHaveLength(2)
+  expect(restoreSemester(S, day, 'r')).toBe(true)
+  expect(e.sets).toHaveLength(3)
+  expect(e.sets[0]).toEqual(logged)
+  expect(e.sets[2].done).toBeFalsy()
+  expect(restoreSemester(S, day, 'r')).toBe(false)
+})
+it('restores repeated in-workout reductions to the pre-adjustment count', () => {
+  const S = make()
+  S.active = { id: 'active', d: day, routineId: 'r', entries: [] }
+  S.active.entries = buildCombinedEntries(S, ['r']).entries
+  for (let i = 0; i < 2; i++) applySemester(S, previewSemester(S, day, 'r', day), day)
+  expect(S.active.entries[0].sets).toHaveLength(1)
+  expect(restoreSemester(S, day, 'r')).toBe(true)
+  expect(S.active.entries[0].sets).toHaveLength(3)
 })

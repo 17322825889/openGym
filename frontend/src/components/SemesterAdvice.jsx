@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { exTitle } from '../lib/coach.js'
-import { semesterDays, semesterBlockReason, previewSemester, applySemester } from '../lib/semester-advice.js'
+import { canRestoreSemester, restoreSemester, semesterDays, semesterBlockReason, previewSemester, applySemester } from '../lib/semester-advice.js'
 import { Button } from './ui.jsx'
 
 export default function SemesterAdvice({ S, update }) {
@@ -30,7 +30,14 @@ export default function SemesterAdvice({ S, update }) {
     </select></label>
     <div className="small muted">{day.reduce ? day.labels + '期间，建议本次训练的多组动作各少做一组，留出更多时间。' : day.labels + '期间可按当天可用时间训练，时间紧张时可预览单次减量。'}</div>
     {!routines.length && <span className="small muted">这一天没有已安排的训练。</span>}
-    {routines.map(r => <Button key={r.id} variant="tinted" onClick={() => inspect(r)}>预览 · {r.name}</Button>)}
+    {routines.map(r => <div key={r.id} className="semester-form"><Button variant="tinted" onClick={() => inspect(r)}>预览 · {r.name}</Button>
+      {canRestoreSemester(S, day.date, r.id) && <Button onClick={() => {
+        let restored = false
+        update(s => { restored = restoreSemester(s, day.date, r.id) })
+        show(null)
+        report(restored ? r.name + ' 已恢复原有组数。' : '当前安排已变化，请重新查看。')
+      }}>恢复原有组数 · {r.name}</Button>}
+    </div>)}
     {preview && <div className="semester-form">
       <strong>{preview.date} · {preview.routine}</strong>
       {preview.changes.map((c, i) => <span key={i}>{exTitle(c.id)} · {c.before} → {c.after} 组</span>)}

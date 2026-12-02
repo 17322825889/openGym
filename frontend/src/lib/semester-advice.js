@@ -79,7 +79,7 @@ export function previewSemester(S, date, rid, today = todayISO()) {
   // Keep earlier reductions for slots already down to one work set.
   const prior = S.sessionTargets?.[key]
   if (changes.length && prior) {
-    for (const item of prior.ex) {
+    for (const item of prior.ex || []) {
       if (!target.ex.some(next => next.slot === item.slot)) target.ex.push(item)
     }
   }
@@ -92,9 +92,17 @@ export function applySemester(S, preview, today = todayISO()) {
   if (!current || JSON.stringify(current) !== JSON.stringify(preview)) return false
   if (current.adapt) {
     const edits = current.adapt.changes
+    const originals = edits.map(edit => {
+      const entry = S.active.entries[edit.entry]
+      if (entry.semesterOriginalRows || entry.sessionTarget?.id?.startsWith('semester:') || entry.semesterAdjusted) return null
+      return entry.sets.filter(row => !isWarmupRow(row)).map(row => JSON.parse(JSON.stringify(row)))
+    })
     const { applied } = applyAdapt(S, current.adapt, edits.map(c => c.id))
-    for (const edit of edits) {
-      if (applied.includes(edit.id)) S.active.entries[edit.entry].semesterAdjusted = true
+    for (const [i, edit] of edits.entries()) {
+      if (!applied.includes(edit.id)) continue
+      const entry = S.active.entries[edit.entry]
+      if (originals[i]) entry.semesterOriginalRows = originals[i]
+      entry.semesterAdjusted = true
     }
     return applied.length > 0
   }
@@ -102,5 +110,49 @@ export function applySemester(S, preview, today = todayISO()) {
   if (S.sessionTargets?.[key]?.used) return false
   S.sessionTargets ??= {}
   S.sessionTargets[key] = { ...current.target, _ts: Date.now() }
+  return true
+}
+
+function adjustedEntries(S, date, rid) {
+  const active = S.active
+  if (!active || active.editingWorkoutId || active.d !== date) return []
+  const key = 'semester:' + date + ':' + rid
+  return active.entries.filter(e => e.sessionTarget?.id === key ||
+    (e.semesterAdjusted && (e.rid || active.routineId) === rid))
+}
+
+export function canRestoreSemester(S, date, rid) {
+  const target = S.sessionTargets?.['semester:' + date + ':' + rid]
+  return !!(target?.rid === rid && !target.used && !target.off) || adjustedEntries(S, date, rid).length > 0
+}
+
+export function restoreSemester(S, date, rid) {
+  if (!rid || !canRestoreSemester(S, date, rid)) return false
+  const key = 'semester:' + date + ':' + rid
+  const routine = S.routines.find(r => r.id === rid)
+  const entries = adjustedEntries(S, date, rid)
+  // Sessions opened before restoration was available have no saved row list.
+  const baseline = routine && entries.some(e => !e.semesterOriginalRows)
+    ? buildSessionEntries({ ...S, sessionTargets: {} }, routine) : []
+  const originals = entries.map(entry => {
+    if (entry.semesterOriginalRows) return entry.semesterOriginalRows
+    const siblings = S.active.entries.filter(e => (e.rid || S.active.routineId) === rid && e.id === entry.id)
+    return baseline.filter(e => e.id === entry.id)[Math.max(0, siblings.indexOf(entry))]?.sets.filter(row => !isWarmupRow(row))
+  })
+  if (originals.some(rows => !rows)) return false
+  entries.forEach((entry, i) => {
+    const count = entry.sets.filter(row => !isWarmupRow(row)).length
+    const missing = originals[i].length - count
+    if (missing > 0) {
+      const available = originals[i].filter(row => !hasCompletedWork(row))
+      for (const row of available.slice(-missing)) entry.sets.push(JSON.parse(JSON.stringify(row)))
+    }
+    if (entry.sessionTarget?.id === key) delete entry.sessionTarget
+    delete entry.semesterAdjusted
+    delete entry.semesterOriginalRows
+  })
+  if (S.sessionTargets?.[key]?.rid === rid && !S.sessionTargets[key].used) {
+    S.sessionTargets[key] = { _ts: Math.max(Date.now(), (S.sessionTargets[key]._ts || 0) + 1) }
+  }
   return true
 }
