@@ -5874,6 +5874,7 @@ export default {
   "Pending confirmation": "در انتظار تأیید",
   "Confirmed": "تأییدشده",
   "Training dates": "تاریخ‌های تمرین",
+  "Omit identifying details, diagnoses and prescriptions.": "اطلاعات هویتی، تشخیص‌های پزشکی و نسخه‌ها را حذف کنید.",
   "No training memories yet.": "هنوز یادداشتی از تمرین ذخیره نشده است.",
   "No memories in this category.": "در این دسته یادداشتی نیست.",
   "Could not load training memory.": "حافظهٔ تمرین بارگیری نشد.",

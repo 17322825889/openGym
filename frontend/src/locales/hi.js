@@ -5908,6 +5908,7 @@ export default {
   "Pending confirmation": "पुष्टि बाकी है",
   "Confirmed": "पुष्टि हो गई",
   "Training dates": "प्रशिक्षण की तारीखें",
+  "Omit identifying details, diagnoses and prescriptions.": "पहचान बताने वाली जानकारी, निदान और डॉक्टर के नुस्खे हटा दें।",
   "No training memories yet.": "अभी प्रशिक्षण की कोई याद सहेजी नहीं गई है।",
   "No memories in this category.": "इस श्रेणी में कोई याद नहीं है।",
   "Could not load training memory.": "प्रशिक्षण की यादें लोड नहीं हो सकीं।",

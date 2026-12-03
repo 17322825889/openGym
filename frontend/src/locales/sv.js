@@ -5955,6 +5955,7 @@ export default {
   "Pending confirmation": "Väntar på bekräftelse",
   "Confirmed": "Bekräftad",
   "Training dates": "Träningsdatum",
+  "Omit identifying details, diagnoses and prescriptions.": "Utelämna identifierande uppgifter, diagnoser och ordinationer.",
   "No training memories yet.": "Det finns inga sparade träningsminnen än.",
   "No memories in this category.": "Det finns inga minnen i den här kategorin.",
   "Could not load training memory.": "Det gick inte att läsa in träningsminnet.",

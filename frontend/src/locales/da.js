@@ -5848,6 +5848,7 @@ export default {
   "Pending confirmation": "Afventer bekræftelse",
   "Confirmed": "Bekræftet",
   "Training dates": "Træningsdatoer",
+  "Omit identifying details, diagnoses and prescriptions.": "Udelad identificerende oplysninger, diagnoser og recepter.",
   "No training memories yet.": "Ingen gemte træningsnoter endnu.",
   "No memories in this category.": "Ingen noter i denne kategori.",
   "Could not load training memory.": "Træningshukommelsen kunne ikke indlæses.",

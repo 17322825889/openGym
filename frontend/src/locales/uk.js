@@ -5905,6 +5905,7 @@ export default {
   "Pending confirmation": "Очікує підтвердження",
   "Confirmed": "Підтверджено",
   "Training dates": "Дати тренувань",
+  "Omit identifying details, diagnoses and prescriptions.": "Вилучіть ідентифікаційні дані, діагнози та призначення лікаря.",
   "No training memories yet.": "У пам’яті тренувань ще немає записів.",
   "No memories in this category.": "У цій категорії немає записів.",
   "Could not load training memory.": "Не вдалося завантажити пам’ять тренувань.",

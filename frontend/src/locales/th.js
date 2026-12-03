@@ -5919,6 +5919,7 @@ export default {
   "Pending confirmation": "รอการยืนยัน",
   "Confirmed": "ยืนยันแล้ว",
   "Training dates": "วันที่ฝึก",
+  "Omit identifying details, diagnoses and prescriptions.": "ละเว้นข้อมูลระบุตัวตน การวินิจฉัย และใบสั่งยา",
   "No training memories yet.": "ยังไม่มีความจำการฝึกที่บันทึกไว้",
   "No memories in this category.": "ไม่มีความจำในหมวดหมู่นี้",
   "Could not load training memory.": "โหลดความจำการฝึกไม่สำเร็จ",

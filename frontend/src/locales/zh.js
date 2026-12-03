@@ -5908,6 +5908,7 @@ export default {
   "Pending confirmation": "待确认",
   "Confirmed": "已确认",
   "Training dates": "来源训练日期",
+  "Omit identifying details, diagnoses and prescriptions.": "请移除可识别身份的信息、诊断和处方。",
   "No training memories yet.": "还没有训练记忆。",
   "No memories in this category.": "此类别下暂无记忆。",
   "Could not load training memory.": "训练记忆加载失败。",

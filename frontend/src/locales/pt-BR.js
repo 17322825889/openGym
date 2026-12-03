@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Omit identifying details, diagnoses and prescriptions.": "Omita dados de identificação, diagnósticos e prescrições médicas.",
   "Pending confirmation": "Aguardando confirmação",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",

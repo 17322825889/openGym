@@ -5873,6 +5873,7 @@ export default {
   "Pending confirmation": "Menunggu konfirmasi",
   "Confirmed": "Dikonfirmasi",
   "Training dates": "Tanggal latihan",
+  "Omit identifying details, diagnoses and prescriptions.": "Hilangkan data pengenal, diagnosis, dan resep medis.",
   "No training memories yet.": "Belum ada memori latihan.",
   "No memories in this category.": "Tidak ada memori dalam kategori ini.",
   "Could not load training memory.": "Memori latihan tidak dapat dimuat.",

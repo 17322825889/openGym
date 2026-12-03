@@ -5908,6 +5908,7 @@ export default {
   "Pending confirmation": "Onay bekliyor",
   "Confirmed": "Onaylandı",
   "Training dates": "Antrenman tarihleri",
+  "Omit identifying details, diagnoses and prescriptions.": "Kimlik bilgilerini, tanıları ve reçeteleri çıkarın.",
   "No training memories yet.": "Henüz antrenman hafızasında kayıt yok.",
   "No memories in this category.": "Bu kategoride kayıt yok.",
   "Could not load training memory.": "Antrenman hafızası yüklenemedi.",

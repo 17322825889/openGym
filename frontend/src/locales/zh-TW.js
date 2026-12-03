@@ -5901,6 +5901,7 @@ export default {
   "Pending confirmation": "待確認",
   "Confirmed": "已確認",
   "Training dates": "來源訓練日期",
+  "Omit identifying details, diagnoses and prescriptions.": "請移除可識別個人身分的資訊、診斷及處方。",
   "No training memories yet.": "還沒有訓練記憶。",
   "No memories in this category.": "此類別尚無記憶。",
   "Could not load training memory.": "無法載入訓練記憶。",

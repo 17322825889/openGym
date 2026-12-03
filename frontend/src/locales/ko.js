@@ -5908,6 +5908,7 @@ export default {
   "Pending confirmation": "확인 대기",
   "Confirmed": "확인됨",
   "Training dates": "훈련 날짜",
+  "Omit identifying details, diagnoses and prescriptions.": "개인 식별 정보, 진단 및 처방 내용은 제외하세요.",
   "No training memories yet.": "아직 저장된 훈련 기억이 없습니다.",
   "No memories in this category.": "이 분류에 저장된 기억이 없습니다.",
   "Could not load training memory.": "훈련 기억을 불러오지 못했습니다.",

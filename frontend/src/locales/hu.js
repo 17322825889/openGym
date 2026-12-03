@@ -5911,6 +5911,7 @@ export default {
   "Pending confirmation": "Megerősítésre vár",
   "Confirmed": "Megerősítve",
   "Training dates": "Edzések dátumai",
+  "Omit identifying details, diagnoses and prescriptions.": "Hagyd ki az azonosító adatokat, a diagnózisokat és az orvosi rendelvényeket.",
   "No training memories yet.": "Még nincs mentett edzésmegfigyelés.",
   "No memories in this category.": "Ebben a kategóriában nincs megfigyelés.",
   "Could not load training memory.": "Az edzésmemóriát nem sikerült betölteni.",

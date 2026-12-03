@@ -5874,6 +5874,7 @@ export default {
   "Pending confirmation": "Čeká na potvrzení",
   "Confirmed": "Potvrzeno",
   "Training dates": "Data tréninků",
+  "Omit identifying details, diagnoses and prescriptions.": "Vynechte identifikační údaje, diagnózy a lékařské předpisy.",
   "No training memories yet.": "Zatím tu nejsou žádné tréninkové poznatky.",
   "No memories in this category.": "V této kategorii nejsou žádné poznatky.",
   "Could not load training memory.": "Tréninkovou paměť se nepodařilo načíst.",

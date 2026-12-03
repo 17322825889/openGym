@@ -5912,6 +5912,7 @@ export default {
   "Pending confirmation": "Ожидает подтверждения",
   "Confirmed": "Подтверждено",
   "Training dates": "Даты тренировок",
+  "Omit identifying details, diagnoses and prescriptions.": "Уберите идентифицирующие данные, диагнозы и назначения врача.",
   "No training memories yet.": "В памяти тренировок пока нет записей.",
   "No memories in this category.": "В этой категории нет записей.",
   "Could not load training memory.": "Не удалось загрузить память тренировок.",

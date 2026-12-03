@@ -5874,6 +5874,7 @@ export default {
   "Pending confirmation": "Chờ xác nhận",
   "Confirmed": "Đã xác nhận",
   "Training dates": "Ngày tập",
+  "Omit identifying details, diagnoses and prescriptions.": "Hãy bỏ thông tin nhận dạng cá nhân, chẩn đoán và đơn thuốc.",
   "No training memories yet.": "Chưa có ghi nhớ tập luyện nào.",
   "No memories in this category.": "Không có ghi nhớ trong danh mục này.",
   "Could not load training memory.": "Không thể tải bộ nhớ tập luyện.",

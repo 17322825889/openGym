@@ -5908,6 +5908,7 @@ export default {
   "Pending confirmation": "Pendiente de confirmación",
   "Confirmed": "Confirmado",
   "Training dates": "Fechas de entrenamiento",
+  "Omit identifying details, diagnoses and prescriptions.": "Omite los datos identificativos, los diagnósticos y las recetas médicas.",
   "No training memories yet.": "Aún no hay recuerdos de entrenamiento.",
   "No memories in this category.": "No hay recuerdos en esta categoría.",
   "Could not load training memory.": "No se pudo cargar la memoria de entrenamiento.",

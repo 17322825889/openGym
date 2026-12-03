@@ -5928,6 +5928,7 @@ export default {
   "Pending confirmation": "Bestätigung ausstehend",
   "Confirmed": "Bestätigt",
   "Training dates": "Trainingstage",
+  "Omit identifying details, diagnoses and prescriptions.": "Lass Angaben zu deiner Identität, Diagnosen und Verordnungen weg.",
   "No training memories yet.": "Noch keine Trainingseinträge gespeichert.",
   "No memories in this category.": "Keine Einträge in dieser Kategorie.",
   "Could not load training memory.": "Das Trainingsgedächtnis konnte nicht geladen werden.",

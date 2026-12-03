@@ -5987,6 +5987,7 @@ export default {
   "Pending confirmation": "নিশ্চিতকরণের অপেক্ষায়",
   "Confirmed": "নিশ্চিত",
   "Training dates": "প্রশিক্ষণের তারিখ",
+  "Omit identifying details, diagnoses and prescriptions.": "ব্যক্তি শনাক্তকারী তথ্য, রোগনির্ণয় ও প্রেসক্রিপশন বাদ দিন।",
   "No training memories yet.": "এখনও প্রশিক্ষণের কোনো স্মৃতি নেই।",
   "No memories in this category.": "এই বিভাগে কোনো স্মৃতি নেই।",
   "Could not load training memory.": "প্রশিক্ষণের স্মৃতি লোড করা যায়নি।",

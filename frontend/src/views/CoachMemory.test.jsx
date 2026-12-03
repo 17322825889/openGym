@@ -9,6 +9,7 @@ import { setLang } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 import CoachMemory from './CoachMemory.jsx'
 import { signInAgain } from '../components/ServerSync.jsx'
+import { useUI } from '../store/useUI.js'
 
 // Keep the route, Coach capability gate, translations and GET wrapper real. A small
 // subscribed store lets account/paired-server changes reach the already-open page.
@@ -39,6 +40,7 @@ function archive(items = []) {
 let host, root
 beforeEach(() => {
   api.mockReset()
+  useUI.getState().closeAll()
   useStore.setState({
     user: { id: 'first' }, sync: { server: 'https://one.example' }, ready: true, config,
     S: { lang: 'en', coach: { consent: { agreedAt: '2026-09-01', version: MEMORY_CONSENT_VERSION } } },
@@ -58,6 +60,10 @@ function Conversation() {
   const nav = useNavigate()
   return <button onClick={() => nav(-1)}>Coach conversation</button>
 }
+function Sheets() {
+  const sheets = useUI(s => s.sheets)
+  return sheets.map(s => <aside key={s.id}>{s.render(() => useUI.getState().closeSheet(s.id))}</aside>)
+}
 async function open(entries = ['/coach/memory']) {
   await act(async () => root.render(
     <MemoryRouter initialEntries={entries}>
@@ -66,6 +72,7 @@ async function open(entries = ['/coach/memory']) {
         <Route path="/coach" element={<Conversation />} />
         <Route path="/home" element={<p>Home screen</p>} />
       </Routes>
+      <Sheets />
     </MemoryRouter>,
   ))
 }
@@ -159,6 +166,171 @@ async function choose(value) {
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
+
+function button(label, scope = host) {
+  return [...scope.querySelectorAll('button')].find(b => b.textContent === label)
+}
+const click = async (label, scope) => act(async () => button(label, scope).click())
+async function input(el, value) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value)
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
+  })
+}
+const post = (suffix, body) => ['/api/coach/memory' + suffix, { method: 'POST', body: JSON.stringify(body) }]
+
+it('adds a manual observation from an empty archive and moves it when its category is edited', async () => {
+  const item = { ...observation('other'), text: 'I prefer cycling.' }
+  api.mockResolvedValueOnce(archive()).mockResolvedValueOnce({ item }).mockResolvedValueOnce(archive([item]))
+  await open()
+  await click('Add')
+  await input(host.querySelector('textarea'), '  I prefer cycling.  ')
+  await click('Save')
+  expect(api.mock.calls[1]).toEqual(post('', { category: 'other', text: item.text }))
+  expect(host.querySelector('section h2').textContent).toBe('Confirmed')
+  await choose('other')
+  await click('Edit')
+  const updated = { ...item, category: 'preference' }
+  api.mockResolvedValueOnce({ item: updated }).mockResolvedValueOnce(archive([updated]))
+  await input(host.querySelector('form select'), 'preference')
+  await click('Save')
+  expect(api.mock.calls[3]).toEqual(post('/update', { category: 'preference', id: item.id }))
+  expect(host.querySelector('.memory-filter select').value).toBe('preference')
+  expect(host.querySelector('section h3').textContent).toBe('Exercise preferences')
+})
+
+it('validates edits and keeps a rejected draft; saving text does not confirm the observation', async () => {
+  const item = observation('injury', 'pending', ['2026-11-01'])
+  api.mockResolvedValue(archive([item]))
+  await open()
+  await click('Edit')
+  const field = host.querySelector('textarea')
+  await input(field, ' ')
+  expect(button('Save').disabled).toBe(true)
+  await input(field, 'email@example.com')
+  expect(host.querySelector('[role=alert]').textContent).toContain('Omit identifying')
+  await input(field, '🏋'.repeat(201))
+  expect(button('Save').disabled).toBe(true)
+  await input(field, 'Prefer a neutral grip')
+  await click('Remove', host.querySelector('form'))
+  expect(button('Save').disabled).toBe(true)
+  await click('Add', host.querySelector('.memory-evidence'))
+  await input(host.querySelector('input[type=date]'), '2026-11-04')
+  api.mockRejectedValueOnce({ status: 503 })
+  await click('Save')
+  expect(host.querySelector('textarea').value).toBe('Prefer a neutral grip')
+  expect(host.querySelector('form [role=alert]').textContent).toContain('Try again')
+  const updated = { ...item, text: 'Prefer a neutral grip', evidence: ['2026-11-04'] }
+  api.mockResolvedValueOnce({ item: updated }).mockResolvedValueOnce(archive([updated]))
+  await click('Save')
+  expect(api.mock.calls.filter(([, o]) => o?.method === 'POST')).toEqual(Array(2).fill(post('/update', { text: updated.text, evidence: updated.evidence, id: item.id })))
+  expect(host.querySelector('section h2').textContent).toBe('Pending confirmation')
+  expect(host.querySelector('time').dateTime).toBe('2026-11-04')
+})
+
+it('confirms once, ignores an older read, and immediately groups the server reply as confirmed', async () => {
+  const item = observation('injury', 'pending', ['2026-11-01'])
+  const confirmed = { ...item, status: 'confirmed' }
+  const old = Promise.withResolvers(), write = Promise.withResolvers(), fresh = Promise.withResolvers()
+  api.mockResolvedValueOnce(archive([item])).mockReturnValueOnce(old.promise).mockReturnValueOnce(write.promise).mockReturnValueOnce(fresh.promise)
+  await open()
+  await foreground()
+  const confirm = button('Confirm')
+  await act(async () => { confirm.click(); confirm.click() })
+  expect(api.mock.calls[2]).toEqual(post('/confirm', { id: item.id }))
+  expect(api).toHaveBeenCalledTimes(3)
+  await act(async () => write.resolve({ items: [confirmed] }))
+  await act(async () => old.resolve(archive([item])))
+  expect(host.querySelector('section h2').textContent).toBe('Confirmed')
+  await act(async () => fresh.resolve(archive([confirmed])))
+  expect(button('Confirm')).toBeUndefined()
+})
+
+it('cancels edits and deletion without writing; a confirmed deletion removes the last entry', async () => {
+  const item = observation('other')
+  api.mockResolvedValueOnce(archive([item]))
+  await open()
+  await click('Edit')
+  await input(host.querySelector('textarea'), 'Discard this edit')
+  await click('Cancel')
+  await click('Delete')
+  expect(host.querySelector('aside').textContent).toContain(item.text)
+  await click('Cancel', host.querySelector('aside'))
+  expect(api).toHaveBeenCalledTimes(1)
+  expect(host.querySelector('li p').textContent).toBe(item.text)
+  await click('Delete')
+  api.mockResolvedValueOnce({ deletedId: item.id }).mockResolvedValueOnce(archive())
+  await click('Delete', host.querySelector('aside'))
+  expect(api.mock.calls[1]).toEqual(post('/delete', { id: item.id }))
+  expect(host.textContent).toContain('No training memories yet.')
+})
+
+it('closes a private delete prompt on account switch', async () => {
+  const item = observation('injury')
+  api.mockResolvedValueOnce(archive([item])).mockResolvedValueOnce(archive())
+  await open()
+  await click('Delete')
+  await act(async () => useStore.setState({ user: { id: 'second' } }))
+  expect(host.querySelector('aside')).toBeNull()
+  expect(host.textContent).not.toContain(item.text)
+  expect(api.mock.calls.every(([, opts]) => !opts.method)).toBe(true)
+})
+
+it('ignores a confirmation response that arrives after switching accounts', async () => {
+  const first = observation('injury', 'pending', ['2026-11-01'])
+  const other = observation('lifestyle')
+  const slow = Promise.withResolvers()
+  api.mockResolvedValueOnce(archive([first])).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(archive([other]))
+  await open()
+  await click('Confirm')
+  await act(async () => useStore.setState({ user: { id: 'second' } }))
+  await act(async () => slow.resolve({ items: [{ ...first, status: 'confirmed' }] }))
+  expect(host.querySelector('li p').textContent).toBe(other.text)
+  expect(api).toHaveBeenCalledTimes(3)
+})
+
+it('removes an item that was deleted by another client while editing', async () => {
+  const item = observation('other')
+  api.mockResolvedValueOnce(archive([item])).mockRejectedValueOnce({ status: 404, data: { code: 'not_found' } }).mockResolvedValueOnce(archive())
+  await open()
+  await click('Edit')
+  await input(host.querySelector('textarea'), 'New text')
+  await click('Save')
+  expect(host.querySelector('textarea, li')).toBeNull()
+  expect(host.textContent).toContain('No training memories yet.')
+})
+
+it.each([true, false])('reconciles a lost create response before allowing a retry (saved: %s)', async saved => {
+  const check = Promise.withResolvers()
+  const old = observation('other')
+  api.mockResolvedValueOnce(archive([old])).mockRejectedValueOnce(new Error('offline')).mockReturnValueOnce(check.promise)
+  await open()
+  await click('Add')
+  await input(host.querySelector('textarea'), old.text)
+  await click('Save')
+  expect(host.querySelector('form fieldset').disabled).toBe(true)
+  await act(async () => check.resolve(archive(saved ? [old, { ...old, id: 'new-server-id' }] : [old])))
+  if (saved) {
+    expect(host.querySelector('textarea')).toBeNull()
+    expect(host.querySelectorAll('li')).toHaveLength(2)
+  } else {
+    expect(host.querySelector('textarea').value).toBe(old.text)
+    expect(host.querySelector('form fieldset').disabled).toBe(false)
+    expect(host.querySelector('form [role=alert]')).toBeTruthy()
+  }
+  expect(api.mock.calls.filter(([, opts]) => opts.method === 'POST')).toHaveLength(1)
+})
+
+it('drops the archive and the draft when a write discovers an expired session', async () => {
+  api.mockResolvedValueOnce(archive([observation('other')])).mockRejectedValueOnce({ status: 401 })
+  await open()
+  await click('Edit')
+  await input(host.querySelector('textarea'), 'Private draft')
+  await click('Save')
+  expect(host.textContent).toContain('Sign in')
+  expect(host.querySelector('textarea, li')).toBeNull()
+  expect(api).toHaveBeenCalledTimes(2)
+})
 
 it('shows all six categories in Chinese and places pending observations before confirmed ones', async () => {
   await setLang('zh')

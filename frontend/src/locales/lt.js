@@ -5904,6 +5904,7 @@ export default {
   "Pending confirmation": "Laukiama patvirtinimo",
   "Confirmed": "Patvirtinta",
   "Training dates": "Treniruočių datos",
+  "Omit identifying details, diagnoses and prescriptions.": "Neįtraukite tapatybę atskleidžiančių duomenų, diagnozių ir receptų.",
   "No training memories yet.": "Treniruočių atmintyje dar nėra įrašų.",
   "No memories in this category.": "Šioje kategorijoje nėra įrašų.",
   "Could not load training memory.": "Nepavyko įkelti treniruočių atminties.",
