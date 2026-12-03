@@ -5864,4 +5864,17 @@ export default {
   "Preview on": "پیش‌نمایش روی",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "کمی کوتاه‌تر",
+  "Training memory": "حافظهٔ تمرین",
+  "Injuries and discomfort": "آسیب‌ها و ناراحتی‌ها",
+  "Exercise preferences": "ترجیحات حرکات ورزشی",
+  "Progression patterns": "الگوهای پیشرفت",
+  "Plateaus": "دوره‌های توقف پیشرفت",
+  "Lifestyle": "سبک زندگی",
+  "Category": "دسته‌بندی",
+  "Pending confirmation": "در انتظار تأیید",
+  "Confirmed": "تأییدشده",
+  "Training dates": "تاریخ‌های تمرین",
+  "No training memories yet.": "هنوز یادداشتی از تمرین ذخیره نشده است.",
+  "No memories in this category.": "در این دسته یادداشتی نیست.",
+  "Could not load training memory.": "حافظهٔ تمرین بارگیری نشد.",
 }

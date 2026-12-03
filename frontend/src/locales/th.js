@@ -5909,4 +5909,17 @@ export default {
   "Preview on": "ดูตัวอย่างบน",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "สั้นลงหน่อย",
+  "Training memory": "ความจำการฝึก",
+  "Injuries and discomfort": "การบาดเจ็บและอาการไม่สบาย",
+  "Exercise preferences": "ท่าออกกำลังกายที่ชอบ",
+  "Progression patterns": "รูปแบบการพัฒนา",
+  "Plateaus": "ช่วงที่ไม่ก้าวหน้า",
+  "Lifestyle": "วิถีชีวิต",
+  "Category": "หมวดหมู่",
+  "Pending confirmation": "รอการยืนยัน",
+  "Confirmed": "ยืนยันแล้ว",
+  "Training dates": "วันที่ฝึก",
+  "No training memories yet.": "ยังไม่มีความจำการฝึกที่บันทึกไว้",
+  "No memories in this category.": "ไม่มีความจำในหมวดหมู่นี้",
+  "Could not load training memory.": "โหลดความจำการฝึกไม่สำเร็จ",
 }

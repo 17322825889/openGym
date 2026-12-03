@@ -5838,4 +5838,17 @@ export default {
   "Preview on": "Forhåndsvisning på",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "lidt kortere",
+  "Training memory": "Træningshukommelse",
+  "Injuries and discomfort": "Skader og ubehag",
+  "Exercise preferences": "Foretrukne øvelser",
+  "Progression patterns": "Mønstre i fremgangen",
+  "Plateaus": "Stagnation",
+  "Lifestyle": "Livsstil",
+  "Category": "Kategori",
+  "Pending confirmation": "Afventer bekræftelse",
+  "Confirmed": "Bekræftet",
+  "Training dates": "Træningsdatoer",
+  "No training memories yet.": "Ingen gemte træningsnoter endnu.",
+  "No memories in this category.": "Ingen noter i denne kategori.",
+  "Could not load training memory.": "Træningshukommelsen kunne ikke indlæses.",
 }

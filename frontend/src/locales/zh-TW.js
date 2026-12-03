@@ -5891,4 +5891,17 @@ export default {
   "Preview on": "預覽位置",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "縮短一點",
+  "Training memory": "訓練記憶",
+  "Injuries and discomfort": "傷病與不適",
+  "Exercise preferences": "動作偏好",
+  "Progression patterns": "進步方式",
+  "Plateaus": "停滯期",
+  "Lifestyle": "生活節奏",
+  "Category": "類別",
+  "Pending confirmation": "待確認",
+  "Confirmed": "已確認",
+  "Training dates": "來源訓練日期",
+  "No training memories yet.": "還沒有訓練記憶。",
+  "No memories in this category.": "此類別尚無記憶。",
+  "Could not load training memory.": "無法載入訓練記憶。",
 }

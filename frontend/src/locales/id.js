@@ -5863,4 +5863,17 @@ export default {
   "Preview on": "Pratinjau di",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "sedikit lebih singkat",
+  "Training memory": "Memori latihan",
+  "Injuries and discomfort": "Cedera dan ketidaknyamanan",
+  "Exercise preferences": "Preferensi latihan",
+  "Progression patterns": "Pola kemajuan",
+  "Plateaus": "Kemajuan yang terhenti",
+  "Lifestyle": "Gaya hidup",
+  "Category": "Kategori",
+  "Pending confirmation": "Menunggu konfirmasi",
+  "Confirmed": "Dikonfirmasi",
+  "Training dates": "Tanggal latihan",
+  "No training memories yet.": "Belum ada memori latihan.",
+  "No memories in this category.": "Tidak ada memori dalam kategori ini.",
+  "Could not load training memory.": "Memori latihan tidak dapat dimuat.",
 };

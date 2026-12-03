@@ -5901,4 +5901,17 @@ export default {
   "Preview on": "Előnézet itt",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "kicsit rövidebben",
+  "Training memory": "Edzésmemória",
+  "Injuries and discomfort": "Sérülések és panaszok",
+  "Exercise preferences": "Kedvelt gyakorlatok",
+  "Progression patterns": "Fejlődési minták",
+  "Plateaus": "Megtorpanások",
+  "Lifestyle": "Életmód",
+  "Category": "Kategória",
+  "Pending confirmation": "Megerősítésre vár",
+  "Confirmed": "Megerősítve",
+  "Training dates": "Edzések dátumai",
+  "No training memories yet.": "Még nincs mentett edzésmegfigyelés.",
+  "No memories in this category.": "Ebben a kategóriában nincs megfigyelés.",
+  "Could not load training memory.": "Az edzésmemóriát nem sikerült betölteni.",
 }

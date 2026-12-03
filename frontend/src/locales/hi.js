@@ -5898,4 +5898,17 @@ export default {
   "Preview on": "प्रीव्यू यहां",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "थोड़ा छोटा",
+  "Training memory": "प्रशिक्षण की यादें",
+  "Injuries and discomfort": "चोट और तकलीफ़",
+  "Exercise preferences": "व्यायाम की पसंद",
+  "Progression patterns": "प्रगति के तरीके",
+  "Plateaus": "प्रगति में ठहराव",
+  "Lifestyle": "जीवनशैली",
+  "Category": "श्रेणी",
+  "Pending confirmation": "पुष्टि बाकी है",
+  "Confirmed": "पुष्टि हो गई",
+  "Training dates": "प्रशिक्षण की तारीखें",
+  "No training memories yet.": "अभी प्रशिक्षण की कोई याद सहेजी नहीं गई है।",
+  "No memories in this category.": "इस श्रेणी में कोई याद नहीं है।",
+  "Could not load training memory.": "प्रशिक्षण की यादें लोड नहीं हो सकीं।",
 }

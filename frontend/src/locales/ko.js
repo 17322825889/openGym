@@ -5898,4 +5898,17 @@ export default {
   "Preview on": "미리 볼 화면",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "조금 짧게",
+  "Training memory": "훈련 기억",
+  "Injuries and discomfort": "부상 및 불편감",
+  "Exercise preferences": "선호하는 운동",
+  "Progression patterns": "성장 패턴",
+  "Plateaus": "정체기",
+  "Lifestyle": "생활 습관",
+  "Category": "분류",
+  "Pending confirmation": "확인 대기",
+  "Confirmed": "확인됨",
+  "Training dates": "훈련 날짜",
+  "No training memories yet.": "아직 저장된 훈련 기억이 없습니다.",
+  "No memories in this category.": "이 분류에 저장된 기억이 없습니다.",
+  "Could not load training memory.": "훈련 기억을 불러오지 못했습니다.",
 }

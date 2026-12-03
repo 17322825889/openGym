@@ -5864,4 +5864,17 @@ export default {
   "Preview on": "Xem trước trên",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "ngắn hơn",
+  "Training memory": "Bộ nhớ tập luyện",
+  "Injuries and discomfort": "Chấn thương và khó chịu",
+  "Exercise preferences": "Sở thích về bài tập",
+  "Progression patterns": "Quy luật tiến bộ",
+  "Plateaus": "Giai đoạn chững lại",
+  "Lifestyle": "Lối sống",
+  "Category": "Danh mục",
+  "Pending confirmation": "Chờ xác nhận",
+  "Confirmed": "Đã xác nhận",
+  "Training dates": "Ngày tập",
+  "No training memories yet.": "Chưa có ghi nhớ tập luyện nào.",
+  "No memories in this category.": "Không có ghi nhớ trong danh mục này.",
+  "Could not load training memory.": "Không thể tải bộ nhớ tập luyện.",
 };

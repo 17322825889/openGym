@@ -84,6 +84,8 @@ export async function ensureAiConsent() {
 const asked = fn => async (...a) => { await ensureAiConsent(); return fn(...a) }
 
 export const coachStatus = async () => DEMO ? (await demo()).demoStatus() : LOCAL() ? (await local()).localStatus() : api('/api/coach/status')
+// This archive belongs to the signed-in account on its server. Reading it starts no Coach job.
+export const getCoachMemory = () => api('/api/coach/memory', { cache: 'no-store' })
 // The phone's vitals (sleep, heart rate, HRV, steps) go along only when the person shares health
 // with the Coach (Coach menu, What the Coach sees); they never sync, so the request carries them.
 async function vitalsForCoach(st) {

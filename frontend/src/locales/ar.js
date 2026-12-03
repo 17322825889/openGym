@@ -5953,4 +5953,17 @@ export default {
   "Preview on": "المعاينة على",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "أقصر قليلًا",
+  "Training memory": "ذاكرة التدريب",
+  "Injuries and discomfort": "الإصابات والانزعاج",
+  "Exercise preferences": "تفضيلات التمارين",
+  "Progression patterns": "أنماط التقدّم",
+  "Plateaus": "فترات ثبات المستوى",
+  "Lifestyle": "نمط الحياة",
+  "Category": "الفئة",
+  "Pending confirmation": "بانتظار التأكيد",
+  "Confirmed": "مؤكّد",
+  "Training dates": "تواريخ التدريب",
+  "No training memories yet.": "لا توجد ملاحظات تدريب محفوظة بعد.",
+  "No memories in this category.": "لا توجد ملاحظات في هذه الفئة.",
+  "Could not load training memory.": "تعذّر تحميل ذاكرة التدريب.",
 }

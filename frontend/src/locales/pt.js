@@ -5898,4 +5898,17 @@ export default {
   "Preview on": "Pré-visualizar em",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "um pouco mais curto",
+  "Training memory": "Memória de treino",
+  "Injuries and discomfort": "Lesões e desconforto",
+  "Exercise preferences": "Preferências de exercícios",
+  "Progression patterns": "Padrões de progressão",
+  "Plateaus": "Períodos de estagnação",
+  "Lifestyle": "Estilo de vida",
+  "Category": "Categoria",
+  "Pending confirmation": "A aguardar confirmação",
+  "Confirmed": "Confirmado",
+  "Training dates": "Datas de treino",
+  "No training memories yet.": "Ainda não há memórias de treino.",
+  "No memories in this category.": "Não há memórias nesta categoria.",
+  "Could not load training memory.": "Não foi possível carregar a memória de treino.",
 }

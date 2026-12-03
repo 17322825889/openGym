@@ -5902,4 +5902,17 @@ export default {
   "Preview on": "Предпросмотр на",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "чуть покороче",
+  "Training memory": "Память тренировок",
+  "Injuries and discomfort": "Травмы и дискомфорт",
+  "Exercise preferences": "Предпочтения в упражнениях",
+  "Progression patterns": "Закономерности прогресса",
+  "Plateaus": "Периоды застоя",
+  "Lifestyle": "Образ жизни",
+  "Category": "Категория",
+  "Pending confirmation": "Ожидает подтверждения",
+  "Confirmed": "Подтверждено",
+  "Training dates": "Даты тренировок",
+  "No training memories yet.": "В памяти тренировок пока нет записей.",
+  "No memories in this category.": "В этой категории нет записей.",
+  "Could not load training memory.": "Не удалось загрузить память тренировок.",
 }

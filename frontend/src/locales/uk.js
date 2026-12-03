@@ -5895,4 +5895,17 @@ export default {
   "Preview on": "Попередній перегляд на",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "трохи коротше",
+  "Training memory": "Пам’ять тренувань",
+  "Injuries and discomfort": "Травми та дискомфорт",
+  "Exercise preferences": "Уподобання щодо вправ",
+  "Progression patterns": "Закономірності прогресу",
+  "Plateaus": "Періоди застою",
+  "Lifestyle": "Спосіб життя",
+  "Category": "Категорія",
+  "Pending confirmation": "Очікує підтвердження",
+  "Confirmed": "Підтверджено",
+  "Training dates": "Дати тренувань",
+  "No training memories yet.": "У пам’яті тренувань ще немає записів.",
+  "No memories in this category.": "У цій категорії немає записів.",
+  "Could not load training memory.": "Не вдалося завантажити пам’ять тренувань.",
 }

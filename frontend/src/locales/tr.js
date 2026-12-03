@@ -5898,4 +5898,17 @@ export default {
   "Preview on": "Önizleme yeri",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "biraz daha kısa",
+  "Training memory": "Antrenman hafızası",
+  "Injuries and discomfort": "Sakatlıklar ve rahatsızlıklar",
+  "Exercise preferences": "Egzersiz tercihleri",
+  "Progression patterns": "İlerleme örüntüleri",
+  "Plateaus": "Duraklama dönemleri",
+  "Lifestyle": "Yaşam tarzı",
+  "Category": "Kategori",
+  "Pending confirmation": "Onay bekliyor",
+  "Confirmed": "Onaylandı",
+  "Training dates": "Antrenman tarihleri",
+  "No training memories yet.": "Henüz antrenman hafızasında kayıt yok.",
+  "No memories in this category.": "Bu kategoride kayıt yok.",
+  "Could not load training memory.": "Antrenman hafızası yüklenemedi.",
 }

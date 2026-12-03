@@ -389,3 +389,21 @@
 .cs-steps li{padding:2px 0}
 /* Your own exercise keeps the casing you typed (views/CoachChat.jsx). */
 .pcard-ex-n.nocap,.ins-row-n.nocap{text-transform:none}
+
+/* Training memory */
+.coach-memory .hdr{align-items:center;justify-content:flex-start}
+.coach-memory .hdr h1{min-width:0}
+.coach-memory .memory-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-block:0 22px;color:var(--label-2);font-size:var(--fs-subhead)}
+.coach-memory .memory-filter select{width:auto;flex:1 1 10rem;min-width:0;max-width:100%;min-height:44px;background:var(--surface);color:var(--label);font-size:var(--fs-body)}
+.coach-memory .memory-status{margin-block:0 26px}
+.coach-memory .memory-status h2{display:flex;align-items:center;gap:8px;margin-block:0 10px;font-size:var(--fs-title3);overflow-wrap:anywhere}
+.coach-memory .memory-status h2 .icn{flex:none;color:var(--label-2)}
+.coach-memory .memory-pending h2 .icn{color:var(--acc-ink)}
+.coach-memory .memory-category{background:var(--surface);border-radius:var(--r-card);padding:14px 16px;margin-block-end:8px;overflow-wrap:anywhere}
+.coach-memory .memory-pending .memory-category{border-inline-start:3px solid var(--acc)}
+.coach-memory .memory-category h3{font-size:var(--fs-subhead);color:var(--label-2);margin-block:0 8px}
+.coach-memory .memory-category ul{margin:0;padding:0;list-style:none}
+.coach-memory .memory-category li + li{margin-block-start:12px;padding-block-start:12px;border-block-start:1px solid var(--sep-op)}
+.coach-memory .memory-category p{margin:0;line-height:1.45;white-space:pre-line}
+.coach-memory .memory-dates{display:flex;flex-wrap:wrap;gap:3px 8px;margin-block-start:6px;color:var(--label-2);font-size:var(--fs-footnote)}
+.coach-memory .memory-dates time{font-variant-numeric:tabular-nums}

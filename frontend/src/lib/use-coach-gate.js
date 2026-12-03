@@ -31,5 +31,6 @@ export function useCoachGate() {
   const server = !DEMO && !(MOBILE && coachMode === 'byok')
   const consentVersion = server && config?.coach?.memoryConsentVersion === MEMORY_CONSENT_VERSION
     ? MEMORY_CONSENT_VERSION : BASE_CONSENT_VERSION
-  return { known: ok || (ready && (fresh || asked)), ok, consentVersion }
+  const memoryAvailable = ok && consentVersion === MEMORY_CONSENT_VERSION
+  return { known: ok || (ready && (fresh || asked)), ok, consentVersion, memoryAvailable }
 }

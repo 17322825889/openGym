@@ -5864,4 +5864,17 @@ export default {
   "Preview on": "Náhled na",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "kratší",
+  "Training memory": "Tréninková paměť",
+  "Injuries and discomfort": "Zranění a obtíže",
+  "Exercise preferences": "Preference cviků",
+  "Progression patterns": "Způsoby zlepšování",
+  "Plateaus": "Období stagnace",
+  "Lifestyle": "Životní styl",
+  "Category": "Kategorie",
+  "Pending confirmation": "Čeká na potvrzení",
+  "Confirmed": "Potvrzeno",
+  "Training dates": "Data tréninků",
+  "No training memories yet.": "Zatím tu nejsou žádné tréninkové poznatky.",
+  "No memories in this category.": "V této kategorii nejsou žádné poznatky.",
+  "Could not load training memory.": "Tréninkovou paměť se nepodařilo načíst.",
 }

@@ -5894,4 +5894,17 @@ export default {
   "Preview on": "Peržiūra",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "šiek tiek trumpiau",
+  "Training memory": "Treniruočių atmintis",
+  "Injuries and discomfort": "Traumos ir diskomfortas",
+  "Exercise preferences": "Mėgstami pratimai",
+  "Progression patterns": "Pažangos dėsningumai",
+  "Plateaus": "Sąstingio laikotarpiai",
+  "Lifestyle": "Gyvenimo būdas",
+  "Category": "Kategorija",
+  "Pending confirmation": "Laukiama patvirtinimo",
+  "Confirmed": "Patvirtinta",
+  "Training dates": "Treniruočių datos",
+  "No training memories yet.": "Treniruočių atmintyje dar nėra įrašų.",
+  "No memories in this category.": "Šioje kategorijoje nėra įrašų.",
+  "Could not load training memory.": "Nepavyko įkelti treniruočių atminties.",
 }
