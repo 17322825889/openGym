@@ -5908,6 +5908,8 @@ export default {
   "Pending confirmation": "A aguardar confirmação",
   "Confirmed": "Confirmado",
   "Training dates": "Datas de treino",
+  "This memory was deleted. You can still copy your draft.": "Esta memória foi apagada. Ainda pode copiar o seu rascunho.",
+  "This memory changed. Review the latest entry before trying again.": "Esta memória foi alterada. Reveja a versão mais recente antes de tentar novamente.",
   "Omit identifying details, diagnoses and prescriptions.": "Omita dados de identificação, diagnósticos e prescrições médicas.",
   "No training memories yet.": "Ainda não há memórias de treino.",
   "No memories in this category.": "Não há memórias nesta categoria.",

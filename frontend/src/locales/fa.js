@@ -5874,6 +5874,8 @@ export default {
   "Pending confirmation": "در انتظار تأیید",
   "Confirmed": "تأییدشده",
   "Training dates": "تاریخ‌های تمرین",
+  "This memory was deleted. You can still copy your draft.": "این یادداشت حذف شده است. هنوز می‌توانید پیش‌نویس خود را کپی کنید.",
+  "This memory changed. Review the latest entry before trying again.": "این یادداشت تغییر کرده است. پیش از تلاش دوباره آخرین نسخه را بررسی کنید.",
   "Omit identifying details, diagnoses and prescriptions.": "اطلاعات هویتی، تشخیص‌های پزشکی و نسخه‌ها را حذف کنید.",
   "No training memories yet.": "هنوز یادداشتی از تمرین ذخیره نشده است.",
   "No memories in this category.": "در این دسته یادداشتی نیست.",

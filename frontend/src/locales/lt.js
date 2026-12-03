@@ -5904,6 +5904,8 @@ export default {
   "Pending confirmation": "Laukiama patvirtinimo",
   "Confirmed": "Patvirtinta",
   "Training dates": "Treniruočių datos",
+  "This memory was deleted. You can still copy your draft.": "Šis įrašas ištrintas. Vis dar galite nukopijuoti juodraštį.",
+  "This memory changed. Review the latest entry before trying again.": "Šis įrašas pasikeitė. Prieš bandydami dar kartą peržiūrėkite naujausią versiją.",
   "Omit identifying details, diagnoses and prescriptions.": "Neįtraukite tapatybę atskleidžiančių duomenų, diagnozių ir receptų.",
   "No training memories yet.": "Treniruočių atmintyje dar nėra įrašų.",
   "No memories in this category.": "Šioje kategorijoje nėra įrašų.",

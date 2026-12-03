@@ -6,6 +6,7 @@ import { memoryEvidenceError, memoryTextError } from './core/memory-fields.js';
 
 const dir = path.join(process.env.DATA_DIR || '/data', 'coach');
 const LIMIT = 100;
+const RETRY_WINDOW = 7 * 24 * 60 * 60 * 1000;
 export class MemoryError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
@@ -26,6 +27,7 @@ function read(uid) {
   return doc;
 }
 function save(uid, doc) {
+  if (doc.removedRequests) doc.removedRequests = doc.removedRequests.filter(r => r.at >= Date.now() - RETRY_WINDOW);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   atomicWrite(fileFor(uid), JSON.stringify(doc), 0o600);
 }
@@ -58,7 +60,20 @@ function findItem(items, id) {
   if (!item) throw new MemoryError('not_found', 'memory not found');
   return item;
 }
-function insert(items, values, source) {
+function checkVersion(item, input) {
+  if (!Object.hasOwn(input, 'expectedUpdatedAt')) return;
+  if (!Number.isSafeInteger(input.expectedUpdatedAt)) invalid('invalid memory version');
+  if (item.updatedAt !== input.expectedUpdatedAt) throw new MemoryError('conflict', 'memory changed');
+}
+const nextVersion = item => Math.max(Date.now(), item.updatedAt + 1);
+
+function removeItem(doc, item) {
+  doc.items.splice(doc.items.indexOf(item), 1);
+  // Keep only the operation key after deletion so a delayed retry cannot restore the text.
+  if (item.requestId) (doc.removedRequests ??= []).push({ key: item.requestId, at: Date.now() });
+}
+function insert(doc, values, source) {
+  const items = doc.items;
   const now = Date.now();
   const item = { ...values, id: 'mem_' + randomBytes(6).toString('hex'), source,
     status: source === 'manual' ? 'confirmed' : 'pending', createdAt: now, updatedAt: now };
@@ -66,13 +81,28 @@ function insert(items, values, source) {
   if (items.length > LIMIT) {
     const pending = items.filter(i => i.status === 'pending');
     const oldest = (pending.length ? pending : items).reduce((a, b) => a.createdAt <= b.createdAt ? a : b);
-    items.splice(items.indexOf(oldest), 1);
+    removeItem(doc, oldest);
   }
   return item;
 }
 export function addMemory(uid, input) {
   const doc = read(uid);
-  const item = insert(doc.items, fields(input, 'manual'), 'manual');
+  const values = fields(input, 'manual');
+  if (Object.hasOwn(input, 'requestId')) {
+    const key = input.requestId;
+    if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) invalid('invalid create request key');
+    const existing = doc.items.find(i => i.requestId === key);
+    if (existing) {
+      if (existing.category !== values.category || existing.text !== values.text ||
+          existing.evidence.join(',') !== values.evidence.join(',')) throw new MemoryError('conflict', 'memory changed');
+      return { item: existing, counts: counts(doc.items) };
+    }
+    if (doc.removedRequests?.some(r => r.key === key && r.at >= Date.now() - RETRY_WINDOW)) {
+      throw new MemoryError('not_found', 'created memory was removed');
+    }
+    values.requestId = key;
+  }
+  const item = insert(doc, values, 'manual');
   save(uid, doc);
   return { item, counts: counts(doc.items) };
 }
@@ -80,8 +110,9 @@ export function updateMemory(uid, input) {
   if (!['text', 'category', 'evidence'].some(k => Object.hasOwn(input, k))) invalid('no editable fields');
   const doc = read(uid);
   const item = findItem(doc.items, input.id);
+  checkVersion(item, input);
   const edited = fields({ ...item, ...input }, item.source);
-  Object.assign(item, edited, { updatedAt: Date.now() });
+  Object.assign(item, edited, { updatedAt: nextVersion(item) });
   save(uid, doc);
   return { item, counts: counts(doc.items) };
 }
@@ -91,18 +122,23 @@ export function confirmMemory(uid, input) {
   if (!Array.isArray(ids) || !ids.length || ids.length > LIMIT) invalid('invalid ids');
   const doc = read(uid);
   const items = [...new Set(ids)].map(id => findItem(doc.items, id));
+  if (Object.hasOwn(input, 'expectedUpdatedAt')) {
+    if (!Object.hasOwn(input, 'id')) invalid('version requires a single id');
+    checkVersion(items[0], input);
+  }
   const pending = items.filter(i => i.status === 'pending');
   // Older versions allowed an edit to remove all evidence. Check the entire
   // pending batch before confirming any item so the user can correct it.
   for (const item of pending) fields(item, item.source);
-  for (const item of pending) Object.assign(item, { status: 'confirmed', updatedAt: Date.now() });
+  for (const item of pending) Object.assign(item, { status: 'confirmed', updatedAt: nextVersion(item) });
   if (pending.length) save(uid, doc);
   return { confirmed: pending.length, items, counts: counts(doc.items) };
 }
 export function deleteMemory(uid, input) {
   const doc = read(uid);
   const item = findItem(doc.items, input.id);
-  doc.items.splice(doc.items.indexOf(item), 1);
+  checkVersion(item, input);
+  removeItem(doc, item);
   save(uid, doc);
   return { ok: true, deletedId: item.id, counts: counts(doc.items) };
 }
@@ -140,7 +176,7 @@ export function storeCandidates(uid, source, memories, previousItems) {
     const item = doc.items.find(i => matches(i, value));
     if (!item) {
       if (previousItems.some(i => matches(i, value))) continue;
-      insert(doc.items, value, source);
+      insert(doc, value, source);
       changed = true;
       continue;
     }
@@ -150,7 +186,7 @@ export function storeCandidates(uid, source, memories, previousItems) {
     const dates = value.evidence.filter(d => item.evidence.includes(d) || !prior.some(i => i.evidence?.includes(d)));
     const evidence = [...new Set([...item.evidence, ...dates])].sort().slice(-10);
     if (JSON.stringify(evidence) === JSON.stringify(item.evidence)) continue;
-    Object.assign(item, { evidence, updatedAt: Date.now() });
+    Object.assign(item, { evidence, updatedAt: nextVersion(item) });
     changed = true;
   }
   if (changed) save(uid, doc);

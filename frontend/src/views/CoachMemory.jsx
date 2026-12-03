@@ -25,6 +25,7 @@ const categories = [
 
 function readableItem(item) {
   return typeof item?.id === 'string' && typeof item.text === 'string'
+    && Number.isSafeInteger(item.updatedAt)
     && categories.some(([id]) => id === item.category)
     && (item.status === 'pending' || item.status === 'confirmed')
     && (item.evidence === undefined || (Array.isArray(item.evidence) && item.evidence.every(validDate)))
@@ -77,6 +78,7 @@ function MemoryList() {
   const [editor, setEditor] = useState(null)
   const [busy, setBusy] = useState(false)
   const [writeError, setWriteError] = useState(null)
+  const [notice, setNotice] = useState(null)
   const live = useRef(false)
   const writing = useRef(false)
   const revision = useRef(0)
@@ -86,53 +88,55 @@ function MemoryList() {
     return () => { live.current = false }
   }, [])
 
-  async function change(action, id, fields) {
+  async function change(action, entry, fields) {
     if (!live.current || writing.current) return
+    const id = action === 'add' ? null : entry.id
     writing.current = true
     revision.current++
     setBusy(true)
     setWriteError(null)
+    setNotice(null)
     let refresh = true
     try {
       let item
       if (action === 'delete') {
-        const reply = await deleteCoachMemory(id)
+        const reply = await deleteCoachMemory(id, entry.updatedAt)
         if (reply?.deletedId !== id) throw new Error('Invalid deletion reply')
       } else {
-        if (action === 'confirm') item = (await confirmCoachMemory(id)).items?.[0]
-        else if (action === 'edit') item = (await updateCoachMemory({ ...fields, id })).item
-        else item = (await addCoachMemory(fields)).item
+        if (action === 'confirm') item = (await confirmCoachMemory(id, entry.updatedAt)).items?.[0]
+        else if (action === 'edit') item = (await updateCoachMemory({ ...fields, id, expectedUpdatedAt: entry.updatedAt })).item
+        else item = (await addCoachMemory({ ...fields, requestId: entry.requestId })).item
         if (!readableItem(item) || (id && item.id !== id)) throw new Error('Invalid memory reply')
       }
       if (!live.current) return
       setItems(prev => {
         if (action === 'delete') return prev.filter(i => i.id !== id)
-        if (action === 'add') return [...prev, item]
+        if (action === 'add' && !prev.some(i => i.id === item.id)) return [...prev, item]
         return prev.map(i => i.id === id ? item : i)
       })
       setEditor(null)
+      unansweredAdd.current = null
       if (item && category !== 'all' && category !== item.category) setCategory(item.category)
       useUI.getState().toast(action === 'confirm' ? t('Confirmed') : action === 'delete' ? t('Removed') : t('Saved'))
     } catch (e) {
       if (!live.current) return
       if (e?.status === 401) {
         refresh = false
+        unansweredAdd.current = null
         setItems(null)
         setEditor(null)
         setError('auth')
       } else if (e?.status === 404 && e.data?.code === 'not_found') {
         setItems(prev => prev.filter(i => i.id !== id))
-        setEditor(null)
-        useUI.getState().toast(t('Removed'))
+        if (action === 'add' || action === 'edit') setNotice('removed')
+        else useUI.getState().toast(t('Removed'))
+      } else if (e?.status === 409 && e.data?.code === 'conflict') {
+        setNotice('changed')
       } else {
-        // The server may have saved a manual entry before its response was lost.
-        // Reconcile against a fresh list before enabling another submission.
         if (action === 'add' && (!e?.status || e.status < 400 || e.status >= 500)) {
-          unansweredAdd.current = { fields, previousIds: new Set(items.map(i => i.id)) }
-          setWriteError('checking-add')
-        } else {
-          setWriteError(id || 'new')
+          unansweredAdd.current = { key: entry.requestId, fields }
         }
+        setWriteError(id || 'new')
       }
     } finally {
       writing.current = false
@@ -158,24 +162,23 @@ function MemoryList() {
         if (!Array.isArray(response?.items) || !response.items.every(readableItem)) throw new Error('Invalid memory list')
         const pendingAdd = unansweredAdd.current
         if (pendingAdd) {
-          unansweredAdd.current = null
-          const { fields, previousIds } = pendingAdd
+          const { fields, key } = pendingAdd
           const dates = [...new Set(fields.evidence || [])].sort().join(',')
-          const saved = response.items.find(i => !previousIds.has(i.id) && i.source === 'manual' &&
+          const saved = response.items.find(i => i.requestId === key &&
             i.category === fields.category && i.text === fields.text && (i.evidence || []).join(',') === dates)
           if (saved) {
+            unansweredAdd.current = null
             setEditor(null)
             setWriteError(null)
             setCategory(current => current === 'all' ? current : saved.category)
             useUI.getState().toast(t('Saved'))
-          } else setWriteError('new')
+          }
         }
         setItems(response.items)
-        setEditor(old => old && old.id !== 'new' && !response.items.some(i => i.id === old.id) ? null : old)
         setError(null)
       } catch (e) {
         if (active && beforeWrite === revision.current) {
-          if (e?.status === 401) { setItems(null); setEditor(null); setWriteError(null); unansweredAdd.current = null }
+          if (e?.status === 401) { setItems(null); setEditor(null); setWriteError(null); setNotice(null); unansweredAdd.current = null }
           setError(e?.status === 401 ? 'auth' : 'load')
         }
       } finally {
@@ -213,10 +216,22 @@ function MemoryList() {
   </div>
   if (!items) return loadError || <p className="empty" role="status">{t('Loading…')}</p>
   const visible = category === 'all' ? items : items.filter(item => item.category === category)
-  const edit = entry => { setWriteError(null); setEditor(entry) }
-  const add = () => edit({ id: 'new', source: 'manual', category: category === 'all' ? 'other' : category, text: '', evidence: [] })
+  const edit = entry => { unansweredAdd.current = null; setNotice(null); setWriteError(null); setEditor(entry) }
+  const add = () => {
+    const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+    edit({ id: 'new', requestId, source: 'manual', category: category === 'all' ? 'other' : category, text: '', evidence: [] })
+  }
+  let issue = notice
+  if (editor && editor.id !== 'new') {
+    const current = items.find(i => i.id === editor.id)
+    if (!current) issue = 'removed'
+    else if (current.updatedAt !== editor.updatedAt) issue = 'changed'
+  } else if (editor && items.some(i => i.requestId === editor.requestId)) issue = 'changed'
   return <>
     {loadError}
+    {issue && <p role="alert">{issue === 'removed'
+      ? t('This memory was deleted. You can still copy your draft.')
+      : t('This memory changed. Review the latest entry before trying again.')}</p>}
     {!!items.length && <label className="memory-filter">
       {t('Category')}
       <select className="field" value={category} disabled={!!editor || busy} onChange={e => setCategory(e.target.value)}>
@@ -225,8 +240,8 @@ function MemoryList() {
       </select>
     </label>}
     {editor
-      ? <MemoryEditor key={editor.id} item={editor} busy={busy || writeError === 'checking-add'} failed={writeError === editor.id} onCancel={() => edit(null)}
-          onSave={fields => editor.id === 'new' ? change('add', null, fields) : change('edit', editor.id, fields)} />
+      ? <MemoryEditor key={editor.id} item={editor} busy={busy} blocked={!!issue} failed={writeError === editor.id} onCancel={() => edit(null)}
+          onDraftChange={() => { unansweredAdd.current = null }} onSave={fields => change(editor.id === 'new' ? 'add' : 'edit', editor, fields)} />
       : <div className="memory-actions"><Button onClick={add} disabled={busy}>{t('Add')}</Button></div>}
     {!items.length && <p className="empty empty-state">{t('No training memories yet.')}</p>}
     {!!items.length && !visible.length && <p className="empty empty-state" role="status">{t('No memories in this category.')}</p>}
@@ -266,17 +281,17 @@ function MemoryActions({ item, disabled, onEdit, change }) {
   function askDelete() {
     dialog.current = confirmSheet({
       title: t('Remove {0}?', t('Training memory')), message: item.text,
-      confirmText: t('Delete'), danger: true, onConfirm: () => change('delete', item.id),
+      confirmText: t('Delete'), danger: true, onConfirm: () => change('delete', item),
     })
   }
   return <div className="memory-actions">
-    {item.status === 'pending' && <Button variant="tinted" disabled={disabled} onClick={() => change('confirm', item.id)}>{t('Confirm')}</Button>}
+    {item.status === 'pending' && <Button variant="tinted" disabled={disabled} onClick={() => change('confirm', item)}>{t('Confirm')}</Button>}
     <Button disabled={disabled} onClick={onEdit}>{t('Edit')}</Button>
     <Button variant="ghost" className="memory-delete" disabled={disabled} onClick={askDelete}>{t('Delete')}</Button>
   </div>
 }
 
-function MemoryEditor({ item, busy, failed, onCancel, onSave }) {
+function MemoryEditor({ item, busy, blocked, failed, onCancel, onSave, onDraftChange }) {
   const [text, setText] = useState(item.text)
   const [category, setCategory] = useState(item.category)
   const [dates, setDates] = useState(item.evidence || [])
@@ -288,8 +303,8 @@ function MemoryEditor({ item, busy, failed, onCancel, onSave }) {
   if (category !== item.category || item.id === 'new') changes.category = category
   if (clean !== item.text || item.id === 'new') changes.text = clean
   if (JSON.stringify(dates) !== JSON.stringify(item.evidence || [])) changes.evidence = dates
-  const canSave = !busy && !textError && !datesInvalid && Object.keys(changes).length > 0
-  return <form className="memory-editor" aria-busy={busy} onSubmit={e => {
+  const canSave = !busy && !blocked && !textError && !datesInvalid && Object.keys(changes).length > 0
+  return <form className="memory-editor" aria-busy={busy} onChange={onDraftChange} onSubmit={e => {
     e.preventDefault()
     if (canSave) onSave(changes)
   }}>
@@ -310,9 +325,9 @@ function MemoryEditor({ item, busy, failed, onCancel, onSave }) {
         {dates.map((date, index) => <div className="memory-actions" key={index}>
           <input className="field" type="date" aria-label={t('Date') + ' ' + (index + 1)} value={date} required
             onChange={e => setDates(dates.map((value, i) => i === index ? e.target.value : value))} />
-          <Button type="button" aria-label={t('Remove') + ' ' + (index + 1)} onClick={() => setDates(dates.filter((_, i) => i !== index))}>{t('Remove')}</Button>
+          <Button type="button" aria-label={t('Remove') + ' ' + (index + 1)} onClick={() => { onDraftChange(); setDates(dates.filter((_, i) => i !== index)) }}>{t('Remove')}</Button>
         </div>)}
-        {dates.length < 10 && <Button type="button" onClick={() => setDates([...dates, ''])}>{t('Add')}</Button>}
+        {dates.length < 10 && <Button type="button" onClick={() => { onDraftChange(); setDates([...dates, '']) }}>{t('Add')}</Button>}
       </fieldset>
       {failed && <p role="alert">{t('Something went wrong. Try again.')}</p>}
       <div className="memory-actions">

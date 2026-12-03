@@ -5912,6 +5912,8 @@ export default {
   "Pending confirmation": "Ожидает подтверждения",
   "Confirmed": "Подтверждено",
   "Training dates": "Даты тренировок",
+  "This memory was deleted. You can still copy your draft.": "Эта запись удалена. Черновик ещё можно скопировать.",
+  "This memory changed. Review the latest entry before trying again.": "Эта запись изменилась. Проверьте актуальную версию перед новой попыткой.",
   "Omit identifying details, diagnoses and prescriptions.": "Уберите идентифицирующие данные, диагнозы и назначения врача.",
   "No training memories yet.": "В памяти тренировок пока нет записей.",
   "No memories in this category.": "В этой категории нет записей.",

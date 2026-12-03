@@ -5905,6 +5905,8 @@ export default {
   "Pending confirmation": "Очікує підтвердження",
   "Confirmed": "Підтверджено",
   "Training dates": "Дати тренувань",
+  "This memory was deleted. You can still copy your draft.": "Цей запис видалено. Ви ще можете скопіювати чернетку.",
+  "This memory changed. Review the latest entry before trying again.": "Цей запис змінився. Перегляньте останню версію перед повторною спробою.",
   "Omit identifying details, diagnoses and prescriptions.": "Вилучіть ідентифікаційні дані, діагнози та призначення лікаря.",
   "No training memories yet.": "У пам’яті тренувань ще немає записів.",
   "No memories in this category.": "У цій категорії немає записів.",

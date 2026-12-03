@@ -5987,6 +5987,8 @@ export default {
   "Pending confirmation": "নিশ্চিতকরণের অপেক্ষায়",
   "Confirmed": "নিশ্চিত",
   "Training dates": "প্রশিক্ষণের তারিখ",
+  "This memory was deleted. You can still copy your draft.": "এই স্মৃতিটি মুছে ফেলা হয়েছে। আপনি এখনও খসড়াটি কপি করতে পারেন।",
+  "This memory changed. Review the latest entry before trying again.": "এই স্মৃতিটি বদলেছে। আবার চেষ্টা করার আগে সর্বশেষ তথ্য দেখুন।",
   "Omit identifying details, diagnoses and prescriptions.": "ব্যক্তি শনাক্তকারী তথ্য, রোগনির্ণয় ও প্রেসক্রিপশন বাদ দিন।",
   "No training memories yet.": "এখনও প্রশিক্ষণের কোনো স্মৃতি নেই।",
   "No memories in this category.": "এই বিভাগে কোনো স্মৃতি নেই।",

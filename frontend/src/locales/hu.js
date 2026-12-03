@@ -5911,6 +5911,8 @@ export default {
   "Pending confirmation": "Megerősítésre vár",
   "Confirmed": "Megerősítve",
   "Training dates": "Edzések dátumai",
+  "This memory was deleted. You can still copy your draft.": "Ezt a bejegyzést törölték. A piszkozatodat még kimásolhatod.",
+  "This memory changed. Review the latest entry before trying again.": "Ez a bejegyzés megváltozott. Újabb próbálkozás előtt nézd át a legfrissebb változatot.",
   "Omit identifying details, diagnoses and prescriptions.": "Hagyd ki az azonosító adatokat, a diagnózisokat és az orvosi rendelvényeket.",
   "No training memories yet.": "Még nincs mentett edzésmegfigyelés.",
   "No memories in this category.": "Ebben a kategóriában nincs megfigyelés.",

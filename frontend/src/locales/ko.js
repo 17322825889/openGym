@@ -5908,6 +5908,8 @@ export default {
   "Pending confirmation": "확인 대기",
   "Confirmed": "확인됨",
   "Training dates": "훈련 날짜",
+  "This memory was deleted. You can still copy your draft.": "이 기억이 삭제되었습니다. 작성 중인 내용은 복사할 수 있습니다.",
+  "This memory changed. Review the latest entry before trying again.": "이 기억이 변경되었습니다. 다시 시도하기 전에 최신 내용을 확인하세요.",
   "Omit identifying details, diagnoses and prescriptions.": "개인 식별 정보, 진단 및 처방 내용은 제외하세요.",
   "No training memories yet.": "아직 저장된 훈련 기억이 없습니다.",
   "No memories in this category.": "이 분류에 저장된 기억이 없습니다.",

@@ -5908,6 +5908,8 @@ export default {
   "Pending confirmation": "पुष्टि बाकी है",
   "Confirmed": "पुष्टि हो गई",
   "Training dates": "प्रशिक्षण की तारीखें",
+  "This memory was deleted. You can still copy your draft.": "यह प्रविष्टि हटा दी गई है। आप अब भी अपना ड्राफ़्ट कॉपी कर सकते हैं।",
+  "This memory changed. Review the latest entry before trying again.": "यह प्रविष्टि बदल गई है। फिर कोशिश करने से पहले नवीनतम प्रविष्टि देखें।",
   "Omit identifying details, diagnoses and prescriptions.": "पहचान बताने वाली जानकारी, निदान और डॉक्टर के नुस्खे हटा दें।",
   "No training memories yet.": "अभी प्रशिक्षण की कोई याद सहेजी नहीं गई है।",
   "No memories in this category.": "इस श्रेणी में कोई याद नहीं है।",

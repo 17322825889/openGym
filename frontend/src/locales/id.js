@@ -5873,6 +5873,8 @@ export default {
   "Pending confirmation": "Menunggu konfirmasi",
   "Confirmed": "Dikonfirmasi",
   "Training dates": "Tanggal latihan",
+  "This memory was deleted. You can still copy your draft.": "Catatan ini telah dihapus. Anda masih bisa menyalin draf Anda.",
+  "This memory changed. Review the latest entry before trying again.": "Catatan ini telah berubah. Periksa versi terbaru sebelum mencoba lagi.",
   "Omit identifying details, diagnoses and prescriptions.": "Hilangkan data pengenal, diagnosis, dan resep medis.",
   "No training memories yet.": "Belum ada memori latihan.",
   "No memories in this category.": "Tidak ada memori dalam kategori ini.",

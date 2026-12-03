@@ -5955,6 +5955,8 @@ export default {
   "Pending confirmation": "Väntar på bekräftelse",
   "Confirmed": "Bekräftad",
   "Training dates": "Träningsdatum",
+  "This memory was deleted. You can still copy your draft.": "Den här anteckningen har tagits bort. Du kan fortfarande kopiera ditt utkast.",
+  "This memory changed. Review the latest entry before trying again.": "Den här anteckningen har ändrats. Läs den senaste versionen innan du försöker igen.",
   "Omit identifying details, diagnoses and prescriptions.": "Utelämna identifierande uppgifter, diagnoser och ordinationer.",
   "No training memories yet.": "Det finns inga sparade träningsminnen än.",
   "No memories in this category.": "Det finns inga minnen i den här kategorin.",

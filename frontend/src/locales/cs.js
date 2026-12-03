@@ -5874,6 +5874,8 @@ export default {
   "Pending confirmation": "Čeká na potvrzení",
   "Confirmed": "Potvrzeno",
   "Training dates": "Data tréninků",
+  "This memory was deleted. You can still copy your draft.": "Tato vzpomínka byla smazána. Koncept si stále můžete zkopírovat.",
+  "This memory changed. Review the latest entry before trying again.": "Tato vzpomínka se změnila. Před dalším pokusem si projděte aktuální záznam.",
   "Omit identifying details, diagnoses and prescriptions.": "Vynechte identifikační údaje, diagnózy a lékařské předpisy.",
   "No training memories yet.": "Zatím tu nejsou žádné tréninkové poznatky.",
   "No memories in this category.": "V této kategorii nejsou žádné poznatky.",

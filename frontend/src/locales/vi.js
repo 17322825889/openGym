@@ -5874,6 +5874,8 @@ export default {
   "Pending confirmation": "Chờ xác nhận",
   "Confirmed": "Đã xác nhận",
   "Training dates": "Ngày tập",
+  "This memory was deleted. You can still copy your draft.": "Ghi nhớ này đã bị xóa. Bạn vẫn có thể sao chép bản nháp.",
+  "This memory changed. Review the latest entry before trying again.": "Ghi nhớ này đã thay đổi. Hãy xem lại phiên bản mới nhất trước khi thử lại.",
   "Omit identifying details, diagnoses and prescriptions.": "Hãy bỏ thông tin nhận dạng cá nhân, chẩn đoán và đơn thuốc.",
   "No training memories yet.": "Chưa có ghi nhớ tập luyện nào.",
   "No memories in this category.": "Không có ghi nhớ trong danh mục này.",

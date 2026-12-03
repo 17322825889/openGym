@@ -5928,6 +5928,8 @@ export default {
   "Pending confirmation": "Bestätigung ausstehend",
   "Confirmed": "Bestätigt",
   "Training dates": "Trainingstage",
+  "This memory was deleted. You can still copy your draft.": "Dieser Eintrag wurde gelöscht. Du kannst deinen Entwurf noch kopieren.",
+  "This memory changed. Review the latest entry before trying again.": "Dieser Eintrag wurde geändert. Prüfe die aktuelle Version, bevor du es erneut versuchst.",
   "Omit identifying details, diagnoses and prescriptions.": "Lass Angaben zu deiner Identität, Diagnosen und Verordnungen weg.",
   "No training memories yet.": "Noch keine Trainingseinträge gespeichert.",
   "No memories in this category.": "Keine Einträge in dieser Kategorie.",

@@ -5908,6 +5908,8 @@ export default {
   "Pending confirmation": "Onay bekliyor",
   "Confirmed": "Onaylandı",
   "Training dates": "Antrenman tarihleri",
+  "This memory was deleted. You can still copy your draft.": "Bu kayıt silindi. Taslağınızı hâlâ kopyalayabilirsiniz.",
+  "This memory changed. Review the latest entry before trying again.": "Bu kayıt değişti. Tekrar denemeden önce son sürümü inceleyin.",
   "Omit identifying details, diagnoses and prescriptions.": "Kimlik bilgilerini, tanıları ve reçeteleri çıkarın.",
   "No training memories yet.": "Henüz antrenman hafızasında kayıt yok.",
   "No memories in this category.": "Bu kategoride kayıt yok.",

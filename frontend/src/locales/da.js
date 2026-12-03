@@ -5848,6 +5848,8 @@ export default {
   "Pending confirmation": "Afventer bekræftelse",
   "Confirmed": "Bekræftet",
   "Training dates": "Træningsdatoer",
+  "This memory was deleted. You can still copy your draft.": "Denne træningsnote er slettet. Du kan stadig kopiere din kladde.",
+  "This memory changed. Review the latest entry before trying again.": "Denne træningsnote er ændret. Gennemgå den nyeste version, før du prøver igen.",
   "Omit identifying details, diagnoses and prescriptions.": "Udelad identificerende oplysninger, diagnoser og recepter.",
   "No training memories yet.": "Ingen gemte træningsnoter endnu.",
   "No memories in this category.": "Ingen noter i denne kategori.",

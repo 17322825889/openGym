@@ -5908,6 +5908,8 @@ export default {
   "Pending confirmation": "待确认",
   "Confirmed": "已确认",
   "Training dates": "来源训练日期",
+  "This memory was deleted. You can still copy your draft.": "这条训练记忆已删除。你仍可复制草稿。",
+  "This memory changed. Review the latest entry before trying again.": "这条训练记忆已更改。请先查看最新内容，再重新操作。",
   "Omit identifying details, diagnoses and prescriptions.": "请移除可识别身份的信息、诊断和处方。",
   "No training memories yet.": "还没有训练记忆。",
   "No memories in this category.": "此类别下暂无记忆。",

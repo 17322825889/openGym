@@ -5963,6 +5963,8 @@ export default {
   "Pending confirmation": "بانتظار التأكيد",
   "Confirmed": "مؤكّد",
   "Training dates": "تواريخ التدريب",
+  "This memory was deleted. You can still copy your draft.": "حُذفت هذه الذاكرة. لا يزال بإمكانك نسخ مسودتك.",
+  "This memory changed. Review the latest entry before trying again.": "تغيّرت هذه الذاكرة. راجع أحدث نسخة قبل المحاولة مجددًا.",
   "Omit identifying details, diagnoses and prescriptions.": "احذف بيانات التعريف الشخصية والتشخيصات والوصفات الطبية.",
   "No training memories yet.": "لا توجد ملاحظات تدريب محفوظة بعد.",
   "No memories in this category.": "لا توجد ملاحظات في هذه الفئة.",

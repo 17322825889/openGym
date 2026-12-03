@@ -5919,6 +5919,8 @@ export default {
   "Pending confirmation": "รอการยืนยัน",
   "Confirmed": "ยืนยันแล้ว",
   "Training dates": "วันที่ฝึก",
+  "This memory was deleted. You can still copy your draft.": "บันทึกนี้ถูกลบแล้ว คุณยังคัดลอกฉบับร่างได้",
+  "This memory changed. Review the latest entry before trying again.": "บันทึกนี้มีการเปลี่ยนแปลง โปรดตรวจสอบข้อมูลล่าสุดก่อนลองอีกครั้ง",
   "Omit identifying details, diagnoses and prescriptions.": "ละเว้นข้อมูลระบุตัวตน การวินิจฉัย และใบสั่งยา",
   "No training memories yet.": "ยังไม่มีความจำการฝึกที่บันทึกไว้",
   "No memories in this category.": "ไม่มีความจำในหมวดหมู่นี้",
