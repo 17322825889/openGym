@@ -4065,6 +4065,7 @@ paths:
               type: object
               required: [category, text]
               properties:
+                requestId: { type: string, pattern: '^[a-f0-9]{32}$', description: 'Per-profile create key. Reuse it for retries. Removed entries retain the key for seven days.' }
                 category: { $ref: '#/components/schemas/CoachMemoryCategory' }
                 text: { type: string, minLength: 1, maxLength: 200 }
                 evidence: { type: array, maxItems: 10, items: { type: string, format: date } }
@@ -4081,6 +4082,8 @@ paths:
                   counts: { $ref: '#/components/schemas/CoachMemoryCounts' }
         '400': { description: 'Invalid memory input (code invalid).' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 'Memory changed since it was read or the create key was reused with different fields (code conflict).' }
+        '404': { description: 'The entry for this create key was removed (code not_found).' }
         '503': { $ref: '#/components/responses/CoachOff' }
   /api/coach/memory/update:
     post:
@@ -4100,6 +4103,7 @@ paths:
                 - required: [text]
                 - required: [evidence]
               properties:
+                expectedUpdatedAt: { type: integer, format: int64, description: 'Version seen by the caller. Applies to a single id.' }
                 id: { $ref: '#/components/schemas/CoachMemoryId' }
                 category: { $ref: '#/components/schemas/CoachMemoryCategory' }
                 text: { type: string, minLength: 1, maxLength: 200 }
@@ -4118,6 +4122,7 @@ paths:
         '400': { description: 'Invalid memory input (code invalid).' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: 'Memory not found for this profile (code not_found).' }
+        '409': { description: 'Memory changed since it was read or the create key was reused with different fields (code conflict).' }
         '503': { $ref: '#/components/responses/CoachOff' }
   /api/coach/memory/confirm:
     post:
@@ -4135,6 +4140,7 @@ paths:
                 - required: [id]
                 - required: [ids]
               properties:
+                expectedUpdatedAt: { type: integer, format: int64, description: 'Version seen by the caller. Applies to a single id.' }
                 id: { $ref: '#/components/schemas/CoachMemoryId' }
                 ids: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/CoachMemoryId' } }
       responses:
@@ -4152,6 +4158,7 @@ paths:
         '400': { description: 'Invalid memory input (code invalid).' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: 'Memory not found for this profile (code not_found).' }
+        '409': { description: 'Memory changed since it was read or the create key was reused with different fields (code conflict).' }
         '503': { $ref: '#/components/responses/CoachOff' }
   /api/coach/memory/delete:
     post:
@@ -4166,6 +4173,7 @@ paths:
               type: object
               required: [id]
               properties:
+                expectedUpdatedAt: { type: integer, format: int64, description: 'Version seen by the caller. Applies to a single id.' }
                 id: { $ref: '#/components/schemas/CoachMemoryId' }
       responses:
         '200':
@@ -4182,6 +4190,7 @@ paths:
         '400': { description: 'Invalid memory input (code invalid).' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: 'Memory not found for this profile (code not_found).' }
+        '409': { description: 'Memory changed since it was read or the create key was reused with different fields (code conflict).' }
         '503': { $ref: '#/components/responses/CoachOff' }
 
   /api/coach/status:
@@ -7116,6 +7125,7 @@ components:
       required: [id, category, text, evidence, status, source, createdAt, updatedAt]
       properties:
         id: { $ref: '#/components/schemas/CoachMemoryId' }
+        requestId: { type: string, pattern: '^[a-f0-9]{32}$', description: 'Create key, when supplied for a manual entry.' }
         category: { $ref: '#/components/schemas/CoachMemoryCategory' }
         text: { type: string, minLength: 1, maxLength: 200 }
         evidence: { type: array, maxItems: 10, items: { type: string, format: date } }

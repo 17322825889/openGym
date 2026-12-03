@@ -96,6 +96,7 @@ const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
 const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
+const CoachMemory = lazyView(() => import('./views/CoachMemory.jsx'))
 const CoachSetup = lazyView(() => import('./views/CoachSetup.jsx'))
 const Assistants = lazyView(() => import('./views/Assistants.jsx'))
 const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
@@ -426,6 +427,7 @@ function Shell() {
           than on the catch-all. With the module off, Home is the sane place. */}
       {isOn(S, 'coach') && <Route path="/coach" element={<CoachChat />} />}
       {isOn(S, 'coach') && <Route path="/coach/intake" element={<CoachIntake />} />}
+      {isOn(S, 'coach') && <Route path="/coach/memory" element={<CoachMemory />} />}
       {isOn(S, 'coach') && <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />}
       {isOn(S, 'coach') && <Route path="/coach/setup" element={<CoachSetup />} />}
       {/* Until boot has asked /api/me, the cached user may be from before an admin grant (or there is

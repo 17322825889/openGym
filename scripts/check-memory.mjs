@@ -16,7 +16,8 @@ const checks = [
   [frontend, ['scripts/check-source-strings.mjs', '--strict']],
   [frontend, ['node_modules/vitest/vitest.mjs', 'run', 'src/lib/coach-api.consent.test.js',
     'src/lib/coach-api.schedule.test.js', 'src/lib/coach-parity.test.js', 'src/views/CoachChat.no-coach.test.jsx',
-    'src/components/CoachConsentSheet.test.jsx', 'src/components/CoachActions.test.jsx', 'src/views/CoachIntake.test.jsx']]
+    'src/components/CoachConsentSheet.test.jsx', 'src/components/CoachActions.test.jsx', 'src/views/CoachIntake.test.jsx',
+    'src/views/CoachMemory.test.jsx']]
 ];
 
 for (const [cwd, args] of checks) {

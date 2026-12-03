@@ -4,6 +4,10 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "This memory was deleted. You can still copy your draft.": "Esta memória foi excluída. Você ainda pode copiar seu rascunho.",
+  "This memory changed. Review the latest entry before trying again.": "Esta memória foi alterada. Confira a versão mais recente antes de tentar novamente.",
+  "Omit identifying details, diagnoses and prescriptions.": "Omita dados de identificação, diagnósticos e prescrições médicas.",
+  "Pending confirmation": "Aguardando confirmação",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",
   "Connections": "Conexões",

@@ -80,6 +80,38 @@ test('invalid inputs and private details are rejected before writing', async () 
   assert.equal((await api(user, 'POST', base + '/update', { id: 'x', status: 'confirmed' })).status, 400);
 });
 
+test('conditional writes protect the version actually shown, even within one millisecond', async t => {
+  const uid = 'guarded-writes';
+  t.mock.method(Date, 'now', () => 123456);
+  store.storeCandidates(uid, 'review', [entry], []);
+  const [original] = store.listMemory(uid).items;
+  const guard = { id: original.id, expectedUpdatedAt: original.updatedAt };
+  const newer = (await api(uid, 'POST', base + '/update', { ...guard, text: 'Updated elsewhere' })).body.item;
+  assert.ok(newer.updatedAt > original.updatedAt);
+  for (const [operation, body] of [['update', { ...guard, text: 'Stale edit' }], ['confirm', guard], ['delete', guard]]) {
+    const reply = await api(uid, 'POST', base + '/' + operation, body);
+    assert.equal(reply.status, 409);
+    assert.equal(reply.body.code, 'conflict');
+    assert.deepEqual(store.listMemory(uid).items, [newer]);
+  }
+  assert.equal((await api(uid, 'POST', base + '/confirm', { id: original.id, expectedUpdatedAt: newer.updatedAt })).status, 200);
+});
+
+test('a manual create key survives retries, stays scoped to its owner, and cannot revive a removed entry', async () => {
+  const uid = 'retry-create', requestId = 'ab'.repeat(16);
+  const fields = { ...entry, requestId };
+  const create = () => api(uid, 'POST', base, fields);
+  const [one, two] = await Promise.all([create(), create()]);
+  assert.equal(one.body.item.id, two.body.item.id);
+  assert.equal(store.listMemory(uid).counts.total, 1);
+  assert.equal((await api(uid, 'POST', base, { ...fields, text: 'Different draft' })).status, 409);
+  assert.notEqual((await api('other-owner', 'POST', base, fields)).body.item.id, one.body.item.id);
+  await api(uid, 'POST', base + '/delete', { id: one.body.item.id });
+  assert.equal((await create()).status, 404);
+  assert.equal(store.listMemory(uid).counts.total, 0);
+  assert.ok(!fs.readFileSync(docPath(uid), 'utf8').includes(entry.text));
+});
+
 test('HTTP memory operations respect ownership and survive client sync and server restart', async t => {
   async function launch() {
     const child = spawn(process.execPath, ['server.js'], {

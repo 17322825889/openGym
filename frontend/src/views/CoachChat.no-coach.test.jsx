@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
 import { CONSENT_VERSION } from '../lib/coach.js'
 import { api } from '../lib/api.js'
+import { getCoachMemory } from '../lib/coach-api.js'
+import { setNav } from '../lib/nav.js'
+import { MEMORY_CONSENT_VERSION } from '../../../api/coach/core/categories.js'
 
 // Console noise on a server without a Coach (round 1.4.5, P5). The chat is routed whenever the
 // Coach module is on, and it started its status poll on mount, before it knew whether this server
@@ -18,7 +21,8 @@ const mocks = vi.hoisted(() => {
     S: state.S, user: state.user, ready: true, config: state.config, coachLocal: null,
     update: mut => mut(state.S), refreshConfig: state.refreshConfig,
   })
-  state.uiSnapshot = () => ({ toast: vi.fn(), openSheet: vi.fn() })
+  state.openSheet = vi.fn()
+  state.uiSnapshot = () => ({ toast: vi.fn(), openSheet: state.openSheet })
   return state
 })
 
@@ -96,6 +100,35 @@ describe('the chat opened on a server without a Coach', () => {
     await mount()
     expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
     expect(asked()).not.toContain('/api/coach/status')
+  })
+})
+
+describe('the training memory entry', () => {
+  it.each([true, false])('offers the archive when the server advertises memory support: %s', async supported => {
+    mocks.config = { coach: { enabled: true, ...(supported ? { memoryConsentVersion: MEMORY_CONSENT_VERSION } : {}) } }
+    mocks.S.coach.consent.version = MEMORY_CONSENT_VERSION
+    await mount()
+    const close = vi.fn()
+    await act(async () => { document.querySelector('button[aria-label="More"]').click() })
+    await act(async () => { root.render(mocks.openSheet.mock.lastCall[0](close)) })
+    const entry = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.includes('Training memory'))
+    expect(!!entry).toBe(supported)
+    expect(asked()).not.toContain('/api/coach/memory')
+    if (entry) {
+      setNav(mocks.nav)
+      try {
+        await act(async () => { entry.click() })
+        expect(close).toHaveBeenCalledOnce()
+        expect(mocks.nav).toHaveBeenCalledWith('/coach/memory', { state: { from: '/coach' } })
+      } finally { setNav(() => {}) }
+    }
+  })
+
+  it('reads the archive from the current session without starting a Coach job', async () => {
+    const list = { items: [], counts: { total: 0, pending: 0, confirmed: 0 } }
+    api.mockResolvedValueOnce(list)
+    expect(await getCoachMemory()).toEqual(list)
+    expect(api.mock.calls).toEqual([['/api/coach/memory', { cache: 'no-store' }]])
   })
 })
 

@@ -2840,6 +2840,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
   <div class="prow">
+    <span class="p-name">requestId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">Per-profile create key. Reuse it for retries. Removed entries retain the key for seven days.</span>
+  </div>
+  <div class="prow">
     <span class="p-name">category<em class="p-req" title="required">required</em></span>
     <span class="p-type"><a href="#schema-CoachMemoryCategory">CoachMemoryCategory</a></span>
     <span class="p-desc"></span>
@@ -2870,6 +2875,14 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">The entry for this create key was removed (code not_found).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Memory changed since it was read or the create key was reused with different fields (code conflict).</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s5">503</span>
     <span class="p-desc">The Coach is not set up on this instance (switched off, or no provider connected). Every Coach route answers this rather than pretending, so an unconfigured instance renders exactly the app it was before the feature existed. <code>code</code> is <code>off</code>, the class a job refused at enqueue for the same reason carries; the app shows its own line for it.<span class="r-sig"><code>{&quot;error&quot;:&quot;the Coach is not set up on this instance&quot;}</code></span></span>
   </div>
@@ -2889,6 +2902,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">expectedUpdatedAt</span>
+    <span class="p-type">integer <span class="p-hint">(int64)</span></span>
+    <span class="p-desc">Version seen by the caller. Applies to a single id.</span>
+  </div>
   <div class="prow">
     <span class="p-name">id<em class="p-req" title="required">required</em></span>
     <span class="p-type"><a href="#schema-CoachMemoryId">CoachMemoryId</a></span>
@@ -2929,6 +2947,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Memory not found for this profile (code not_found).</span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Memory changed since it was read or the create key was reused with different fields (code conflict).</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s5">503</span>
     <span class="p-desc">The Coach is not set up on this instance (switched off, or no provider connected). Every Coach route answers this rather than pretending, so an unconfigured instance renders exactly the app it was before the feature existed. <code>code</code> is <code>off</code>, the class a job refused at enqueue for the same reason carries; the app shows its own line for it.<span class="r-sig"><code>{&quot;error&quot;:&quot;the Coach is not set up on this instance&quot;}</code></span></span>
   </div>
@@ -2948,6 +2970,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">expectedUpdatedAt</span>
+    <span class="p-type">integer <span class="p-hint">(int64)</span></span>
+    <span class="p-desc">Version seen by the caller. Applies to a single id.</span>
+  </div>
   <div class="prow">
     <span class="p-name">id</span>
     <span class="p-type"><a href="#schema-CoachMemoryId">CoachMemoryId</a></span>
@@ -2978,6 +3005,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Memory not found for this profile (code not_found).</span>
   </div>
   <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Memory changed since it was read or the create key was reused with different fields (code conflict).</span>
+  </div>
+  <div class="prow rrow">
     <span class="r-code s5">503</span>
     <span class="p-desc">The Coach is not set up on this instance (switched off, or no provider connected). Every Coach route answers this rather than pretending, so an unconfigured instance renders exactly the app it was before the feature existed. <code>code</code> is <code>off</code>, the class a job refused at enqueue for the same reason carries; the app shows its own line for it.<span class="r-sig"><code>{&quot;error&quot;:&quot;the Coach is not set up on this instance&quot;}</code></span></span>
   </div>
@@ -2997,6 +3028,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">expectedUpdatedAt</span>
+    <span class="p-type">integer <span class="p-hint">(int64)</span></span>
+    <span class="p-desc">Version seen by the caller. Applies to a single id.</span>
+  </div>
   <div class="prow">
     <span class="p-name">id<em class="p-req" title="required">required</em></span>
     <span class="p-type"><a href="#schema-CoachMemoryId">CoachMemoryId</a></span>
@@ -3020,6 +3056,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc">Memory not found for this profile (code not_found).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Memory changed since it was read or the create key was reused with different fields (code conflict).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s5">503</span>
@@ -9702,6 +9742,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">id<em class="p-req" title="required">required</em></span>
     <span class="p-type"><a href="#schema-CoachMemoryId">CoachMemoryId</a></span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">requestId</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">Create key, when supplied for a manual entry.</span>
   </div>
   <div class="prow">
     <span class="p-name">category<em class="p-req" title="required">required</em></span>
