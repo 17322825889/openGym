@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MEMORY_CONSENT_VERSION } from '../../../api/coach/core/categories.js'
 import { api } from '../lib/api.js'
 import { setLang } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 import CoachMemory from './CoachMemory.jsx'
+import { signInAgain } from '../components/ServerSync.jsx'
 
 // Keep the route, Coach capability gate, translations and GET wrapper real. A small
 // subscribed store lets account/paired-server changes reach the already-open page.
@@ -16,6 +17,7 @@ vi.mock('../store/useStore.js', async () => {
   return { useStore: create(() => ({})) }
 })
 vi.mock('../lib/api.js', async importOriginal => ({ ...await importOriginal(), api: vi.fn() }))
+vi.mock('../components/ServerSync.jsx', () => ({ signInAgain: vi.fn(), pairAgain: vi.fn() }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const config = { coach: { enabled: true, memoryConsentVersion: MEMORY_CONSENT_VERSION } }
@@ -52,17 +54,104 @@ afterEach(async () => {
   await setLang('en')
 })
 
-async function open() {
+function Conversation() {
+  const nav = useNavigate()
+  return <button onClick={() => nav(-1)}>Coach conversation</button>
+}
+async function open(entries = ['/coach/memory']) {
   await act(async () => root.render(
-    <MemoryRouter initialEntries={['/coach/memory']}>
+    <MemoryRouter initialEntries={entries}>
       <Routes>
         <Route path="/coach/memory" element={<CoachMemory />} />
-        <Route path="/coach" element={<p>Coach conversation</p>} />
+        <Route path="/coach" element={<Conversation />} />
         <Route path="/home" element={<p>Home screen</p>} />
       </Routes>
     </MemoryRouter>,
   ))
 }
+
+async function foreground() {
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await new Promise(resolve => setTimeout(resolve, 120))
+  })
+}
+
+it.each([
+  ['Coach menu', ['/home', '/coach', { pathname: '/coach/memory', state: { from: '/coach' } }]],
+  ['direct link', ['/home', '/coach/memory']],
+])('Back from the %s leads to Coach and another Back reaches Home', async (_source, entries) => {
+  api.mockResolvedValue(archive())
+  await open(entries)
+  await act(async () => host.querySelector('[aria-label="Back"]').click())
+  expect(host.textContent).toBe('Coach conversation')
+  await act(async () => host.querySelector('button').click())
+  expect(host.textContent).toBe('Home screen')
+})
+
+it('refreshes once on foreground, removes deleted rows and preserves the category', async () => {
+  const old = observation('injury')
+  const next = { ...old, id: 'new', text: 'New observation' }
+  api.mockResolvedValueOnce(archive([old])).mockResolvedValueOnce(archive([next]))
+  await open()
+  await choose('injury')
+  await foreground()
+  expect(api).toHaveBeenCalledTimes(2)
+  expect(host.textContent).not.toContain(old.text)
+  expect(host.textContent).toContain(next.text)
+  expect(host.querySelector('select').value).toBe('injury')
+})
+
+it('skips hidden visibility changes and picks up a foreground change during a slow read', async () => {
+  const initial = Promise.withResolvers()
+  api.mockReturnValueOnce(initial.promise).mockResolvedValueOnce(archive([observation('other')]))
+  await open()
+  const visibility = vi.spyOn(document, 'visibilityState', 'get')
+  try {
+    visibility.mockReturnValue('hidden')
+    await foreground()
+    expect(api).toHaveBeenCalledTimes(1)
+    visibility.mockReturnValue('visible')
+    await foreground()
+    expect(api).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      initial.resolve(archive())
+      await new Promise(resolve => setTimeout(resolve, 120))
+    })
+    expect(api).toHaveBeenCalledTimes(2)
+    expect(host.textContent).toContain(observation('other').text)
+  } finally { visibility.mockRestore() }
+})
+
+it('drops private rows on 401, offers sign-in, and reads again after the same account signs in', async () => {
+  const old = observation('injury')
+  api.mockResolvedValueOnce(archive([old])).mockRejectedValueOnce({ status: 401 }).mockResolvedValueOnce(archive())
+  await open()
+  await foreground()
+  expect(host.textContent).not.toContain(old.text)
+  expect(host.textContent).not.toContain('Retry')
+  await act(async () => host.querySelector('.empty-acts button').click())
+  expect(signInAgain).toHaveBeenCalledTimes(1)
+  await act(async () => useStore.setState({ user: { id: 'first' } }))
+  expect(host.textContent).toContain('No training memories yet.')
+})
+
+it('hides rows immediately when sync refuses the session and ignores an outstanding response', async () => {
+  const old = observation('injury')
+  const slow = Promise.withResolvers()
+  api.mockResolvedValueOnce(archive([old])).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(archive())
+  await open()
+  await foreground()
+  const sync = useStore.getState().sync
+  await act(async () => useStore.setState({ sync: { ...sync, auth: true } }))
+  expect(host.textContent).not.toContain(old.text)
+  await act(async () => slow.resolve(archive([old])))
+  expect(host.textContent).not.toContain(old.text)
+  expect(host.textContent).toContain('Sign in')
+  await act(async () => useStore.setState({ sync: { ...sync, auth: false } }))
+  expect(host.textContent).toContain('No training memories yet.')
+})
 async function choose(value) {
   await act(async () => {
     const select = host.querySelector('select')

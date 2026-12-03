@@ -119,7 +119,7 @@ describe('the training memory entry', () => {
       try {
         await act(async () => { entry.click() })
         expect(close).toHaveBeenCalledOnce()
-        expect(mocks.nav).toHaveBeenCalledWith('/coach/memory')
+        expect(mocks.nav).toHaveBeenCalledWith('/coach/memory', { state: { from: '/coach' } })
       } finally { setNav(() => {}) }
     }
   })
