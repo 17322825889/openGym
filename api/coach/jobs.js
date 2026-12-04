@@ -29,7 +29,8 @@ import { handleFor } from './handle.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
-import { forgetMemory, listMemory, storeCandidates } from './memory-store.js';
+import { forgetMemory, listMemory, storeCandidates, trainingMemoryContext } from './memory-store.js';
+import { monthlyTrainingSummaries } from './core/context.js';
 import { memoryTextError } from './core/memory-fields.js';
 import { MEMORY_CONSENT_VERSION } from './core/categories.js';
 
@@ -457,13 +458,15 @@ async function distill({ job, input, sourceMemories, provider, providerOptions }
   }
 }
 
-function confirmedMemories(uid) {
+function memoryContext(uid, state, now) {
+  if (state.coach.consent.version !== MEMORY_CONSENT_VERSION) return {};
   try {
-    return listMemory(uid, 'confirmed').items;
+    const months = monthlyTrainingSummaries(state.workouts, payloadLib.reviewCutoff(now));
+    return trainingMemoryContext(uid, months, now);
   } catch {
     // An unreadable optional archive must not block coaching or be overwritten here.
     console.warn('coach memory: archive unavailable for context');
-    return [];
+    return {};
   }
 }
 
@@ -494,9 +497,11 @@ async function execute(job) {
   // Web research: a chat question, with the owner allowing it, a provider that has a search tool,
   // and the person having switched it on for themselves.
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
+  const now = Date.now();
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
-    memories: S.coach.consent.version === MEMORY_CONSENT_VERSION ? confirmedMemories(job.uid) : undefined,
+    now,
+    ...memoryContext(job.uid, S, now),
     kind: job.kind,
     timeZone: job.timeZone,
     intake: job.intake,

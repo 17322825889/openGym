@@ -22,6 +22,7 @@ export const CONTRACT = 1;
 // Bounds from FR-22. A review reads a training block, not a training career: more history
 // makes the payload bigger and the reading vaguer, not better.
 export const MAX_WEEKS = 12;
+export const MAX_CONTEXT_MONTHS = 24;
 export const MAX_SESSIONS = 60;
 export const MAX_MEMORY_ITEMS = 20;
 export const MAX_MEMORY_CHARS = 2000;
@@ -382,10 +383,13 @@ export function sinceDay(at) {
   return Number.isFinite(t) ? iso(new Date(t)) : null;
 }
 
-export function reviewWindow(S, since) {
+export function reviewCutoff(now) {
+  return iso(new Date(now - MAX_WEEKS * 7 * 86400000));
+}
+
+export function reviewWindow(S, since, now = Date.now()) {
   const all = (S.workouts || []).filter(w => w && w.d);
-  const cutoffDate = new Date(); cutoffDate.setDate(cutoffDate.getDate() - MAX_WEEKS * 7);
-  const cutoff = iso(cutoffDate);
+  const cutoff = reviewCutoff(now);
   const recent = all.filter(w => w.d >= cutoff);
   const day = sinceDay(since);
   if (!day || day <= cutoff) return recent.slice(-MAX_SESSIONS);
@@ -680,6 +684,10 @@ export function build(S, opts = {}) {
   }
   const memories = memoriesForPayload(opts.memories);
   if (memories.length) p.longTermMemory = memories;
+  if (opts.monthlySummaries?.length) {
+    p.monthlySummaries = opts.monthlySummaries.slice(-MAX_CONTEXT_MONTHS)
+      .map(({ month, sessions, trainingDays, workSets }) => ({ month, sessions, trainingDays, workSets }));
+  }
   // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
   // loading, this month's challenges. Each only when there is something in it; a debrief reads
   // one session and gets none of it.
@@ -815,7 +823,7 @@ export function build(S, opts = {}) {
       keep: (today?.entries || []).map(en => en.id), max: 36
     });
   } else if (opts.kind === 'review') {
-    const workouts = reviewWindow(S, coach.lastReview?.at);
+    const workouts = reviewWindow(S, coach.lastReview?.at, now);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),
