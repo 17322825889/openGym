@@ -458,10 +458,10 @@ async function distill({ job, input, sourceMemories, provider, providerOptions }
   }
 }
 
-function memoryContext(uid, state, now) {
+function memoryContext(uid, state, now, timeZone) {
   if (state.coach.consent.version !== MEMORY_CONSENT_VERSION) return {};
   try {
-    const months = monthlyTrainingSummaries(state.workouts, payloadLib.reviewCutoff(now));
+    const months = monthlyTrainingSummaries(state.workouts, payloadLib.reviewCutoff(now, timeZone), timeZone);
     return trainingMemoryContext(uid, months, now);
   } catch {
     // An unreadable optional archive must not block coaching or be overwritten here.
@@ -489,7 +489,9 @@ async function execute(job) {
   const refusal = privilegeRefusal(adapter);
   if (refusal) return finish(job, { outcome: 'failed', errorClass: 'unprivileged', detail: refusal });
 
-  if (job.kind === 'debrief' && !payloadLib.findWorkout(S, job.workoutId)) {
+  const now = Date.now();
+  const timeZone = job.timeZone || S.reminder?.tz || 'UTC';
+  if (job.kind === 'debrief' && !payloadLib.findWorkout(S, job.workoutId, now, timeZone)) {
     return finish(job, { outcome: 'failed', errorClass: 'noworkout' });
   }
 
@@ -497,13 +499,12 @@ async function execute(job) {
   // Web research: a chat question, with the owner allowing it, a provider that has a search tool,
   // and the person having switched it on for themselves.
   const useWeb = job.kind === 'ask' && !!cfg.web && !!cfgStore.providerMeta(cfg).web && S.coach?.web === true;
-  const now = Date.now();
   const payload = payloadLib.build(S, {
     handle: handleFor(job.uid),
     now,
-    ...memoryContext(job.uid, S, now),
+    ...memoryContext(job.uid, S, now, timeZone),
     kind: job.kind,
-    timeZone: job.timeZone,
+    timeZone,
     intake: job.intake,
     note: job.note,
     refine: job.refine,
@@ -556,7 +557,7 @@ async function execute(job) {
       // push, and says so itself when it next comes to the foreground (lib/coach-schedule.js).
       ...(job.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}),
       // A debrief names the session it read, so the card can show it after the fact.
-      ...(job.kind === 'debrief' ? { workout: payloadLib.workoutMeta(S, job.workoutId) } : {}),
+      ...(job.kind === 'debrief' ? { workout: payloadLib.workoutMeta(S, job.workoutId, now, timeZone) } : {}),
       ...(kind === 'ask' || kind === 'adapt' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
       ...(kind !== job.kind ? { from: job.kind } : {}),
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),

@@ -10,10 +10,10 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
-import { endedForReview, semesterToday, semesterWindow } from './semester-periods.js';
+import { endedForReview, offsetDay, semesterToday, semesterWindow } from './semester-periods.js';
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
-import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
+import { loggedWorkoutDay, muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
 import { memoryEvidenceError, memoryTextError } from './memory-fields.js';
@@ -377,21 +377,30 @@ const effortOf = S => {
 const iso = d => d.toISOString().slice(0, 10);
 
 // `since` is the last review's time: epoch ms (how lib/coach.js stores it) or an ISO string.
-export function sinceDay(at) {
+export function sinceDay(at, timeZone = 'UTC') {
   if (at == null || at === '') return null;
+  if (typeof at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(at)) return loggedWorkoutDay({ d: at });
   const t = typeof at === 'number' || /^\d+$/.test(String(at)) ? Number(at) : Date.parse(at);
-  return Number.isFinite(t) ? iso(new Date(t)) : null;
+  return Number.isFinite(new Date(t).getTime()) ? semesterToday(t, timeZone) : null;
 }
 
-export function reviewCutoff(now) {
-  return iso(new Date(now - MAX_WEEKS * 7 * 86400000));
+export function reviewCutoff(now, timeZone = 'UTC') {
+  return offsetDay(semesterToday(now, timeZone), -MAX_WEEKS * 7);
 }
 
-export function reviewWindow(S, since, now = Date.now()) {
-  const all = (S.workouts || []).filter(w => w && w.d);
-  const cutoff = reviewCutoff(now);
-  const recent = all.filter(w => w.d >= cutoff);
-  const day = sinceDay(since);
+function recentWorkouts(S, cutoff, today, timeZone) {
+  const recent = [];
+  for (const w of list(S.workouts)) {
+    const d = loggedWorkoutDay(w, timeZone);
+    if (d && d >= cutoff && d <= today) recent.push(d === w.d ? w : { ...w, d });
+  }
+  return recent.sort((a, b) => a.d.localeCompare(b.d));
+}
+
+export function reviewWindow(S, since, now = Date.now(), timeZone = S.reminder?.tz || 'UTC') {
+  const cutoff = reviewCutoff(now, timeZone);
+  const recent = recentWorkouts(S, cutoff, semesterToday(now, timeZone), timeZone);
+  const day = sinceDay(since, timeZone);
   if (!day || day <= cutoff) return recent.slice(-MAX_SESSIONS);
   const fresh = recent.filter(w => w.d >= day);
   return (fresh.length >= MIN_REVIEW_SESSIONS ? fresh : recent.slice(-MIN_REVIEW_SESSIONS)).slice(-MAX_SESSIONS);
@@ -581,13 +590,20 @@ function cleanCohort(c) {
 }
 
 /* ---------- one workout, for a debrief ---------- */
-export function findWorkout(S, workoutId) {
-  const all = (S.workouts || []).filter(w => w && w.d);
-  return (workoutId && all.find(w => w.id === workoutId)) || all[all.length - 1] || null;
+function debriefWorkout(S, recent, workoutId) {
+  if (workoutId && list(S.workouts).some(w => w?.id === workoutId)) {
+    return recent.find(w => w.id === workoutId) || null;
+  }
+  return recent.at(-1) || null;
+}
+
+export function findWorkout(S, workoutId, now = Date.now(), timeZone = S.reminder?.tz || 'UTC') {
+  const recent = recentWorkouts(S, reviewCutoff(now, timeZone), semesterToday(now, timeZone), timeZone);
+  return debriefWorkout(S, recent, workoutId);
 }
 /** The little a debrief's card needs to name the session: id, date, name and four numbers. */
-export function workoutMeta(S, workoutId) {
-  const w = findWorkout(S, workoutId);
+export function workoutMeta(S, workoutId, now, timeZone) {
+  const w = findWorkout(S, workoutId, now, timeZone);
   if (!w) return null;
   let vol = 0;
   let sets = 0;
@@ -647,6 +663,8 @@ export function build(S, opts = {}) {
   const profile = opts.intake || coach.profile || null;
   // The one clock the payload reads, so a test can pin it.
   const now = Number.isFinite(opts.now) ? opts.now : Date.now();
+  const timeZone = opts.timeZone || S.reminder?.tz || 'UTC';
+  const todayDay = semesterToday(now, timeZone);
   const p = {
     coach_contract: CONTRACT,
     task: TASKS.includes(opts.kind) ? opts.kind : 'create',
@@ -660,7 +678,7 @@ export function build(S, opts = {}) {
       effortScale: effortOf(S),
       // Settings → Workout → Automatic warm-ups, what a slot without a choice of its own follows.
       warmups: S.warmupAuto === 'compounds' || S.warmupAuto === 'all' ? S.warmupAuto : 'off',
-      today: iso(new Date(now)),
+      today: todayDay,
       // The provider can search the web for this answer (a chat question with research on).
       ...(opts.web === true && opts.kind === 'ask' ? { web: true } : {})
     },
@@ -668,7 +686,7 @@ export function build(S, opts = {}) {
     plan: cleanPlan(S, now)
   };
   if (S.semesterPeriods && (p.task === 'create' || p.task === 'review')) {
-    const today = semesterToday(now, opts.timeZone || S.reminder?.tz)
+    const today = todayDay;
     if (p.task === 'review') {
       const ended = endedForReview(S.semesterPeriods, today)
       if (ended.length) {
@@ -751,9 +769,9 @@ export function build(S, opts = {}) {
     // One session, read closely: the workout itself, the last few times the same routine was
     // trained, and the stall picture for the exercises in it. No library — a debrief changes
     // nothing and names nothing new.
-    const w = findWorkout(S, opts.workoutId);
+    const all = recentWorkouts(S, reviewCutoff(now, timeZone), todayDay, timeZone);
+    const w = debriefWorkout(S, all, opts.workoutId);
     if (w) {
-      const all = (S.workouts || []).filter(x => x && x.d);
       const idx = all.indexOf(w);
       const previous = all.slice(0, idx).filter(x => x.name && x.name === w.name).slice(-3);
       p.session = { id: ident(w.id) || null, ...cleanWorkout(w) };
@@ -777,7 +795,7 @@ export function build(S, opts = {}) {
     // A question in the chat: the recent sessions (the newest in full), the stalls, and the
     // session running now when the phone sent it.
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
-    const workouts = (S.workouts || []).filter(w => w && w.d).slice(-ASK_SESSIONS);
+    const workouts = recentWorkouts(S, reviewCutoff(now, timeZone), todayDay, timeZone).slice(-ASK_SESSIONS);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),
@@ -817,13 +835,13 @@ export function build(S, opts = {}) {
       reason: ADAPT_REASONS.includes(opts.focus.reason) ? opts.focus.reason : 'other'
     } : null;
     if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
-    const recent = (S.workouts || []).filter(w => w && w.d).slice(-ADAPT_RECENT);
+    const recent = recentWorkouts(S, reviewCutoff(now, timeZone), todayDay, timeZone).slice(-ADAPT_RECENT);
     p.window = { workouts: recent.map(compactWorkout) };
     p.library = swapSlice(S, p.coachProfile?.equipment?.length ? p.coachProfile.equipment : (p.gym?.equipment || []), entry?.id, {
       keep: (today?.entries || []).map(en => en.id), max: 36
     });
   } else if (opts.kind === 'review') {
-    const workouts = reviewWindow(S, coach.lastReview?.at, now);
+    const workouts = reviewWindow(S, coach.lastReview?.at, now, timeZone);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),

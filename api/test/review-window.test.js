@@ -56,8 +56,43 @@ test('monthly history counts training days and completed work sets from unordere
     { d: '2025-12-31T23:50:00-05:00' }, { d: '2025-12-30' }, { d: '2025-02-30' },
     { d: '2025-01-01bogus' }, null, { d: '2026-01-04' }];
   assert.deepEqual(monthlyTrainingSummaries(workouts, '2026-01-04'), [
-    { month: '2025-12', sessions: 3, trainingDays: 2, workSets: 2 },
+    { month: '2025-12', sessions: 3, trainingDays: 2, workSets: 3 },
     { month: '2026-01', sessions: 1, trainingDays: 1, workSets: 0 }
   ]);
   assert.deepEqual(monthlyTrainingSummaries([], '2026-01-04'), []);
+});
+
+test('local midnight and daylight saving determine the 84-day calendar boundary', () => {
+  assert.equal(reviewCutoff(Date.parse('2026-12-04T00:30:00+08:00'), 'Asia/Singapore'), '2026-09-11');
+  assert.equal(reviewCutoff(Date.parse('2026-03-10T00:30:00-04:00'), 'America/New_York'), '2025-12-16');
+  assert.equal(reviewCutoff(Date.parse('2026-12-03T23:30:00-08:00'), 'America/Los_Angeles'), '2026-09-10');
+});
+
+test('the archive and all detail paths agree on legacy dates and the local cutoff', () => {
+  const timeZone = 'Asia/Singapore';
+  const now = Date.parse('2026-12-04T00:30:00+08:00');
+  const previous = { id: 'old', d: 'invalid', start: String(Date.parse('2026-09-10T21:00:00+08:00')),
+    name: 'Routine', note: 'private-old-note', entries: [{ id: '0001', sets: [
+      { done: false, sides: { L: { done: true }, R: { done: true } } },
+      { done: true, sides: { L: { done: false }, R: { done: true } } },
+      { done: true, warmup: true }, { done: false }, { done: true }
+    ] }] };
+  const current = { id: 'new', start: Date.parse('2026-09-11T00:15:00+08:00'), name: 'Routine', entries: [] };
+  const state = { workouts: [current, previous], routines: [], coach: {} };
+  const months = monthlyTrainingSummaries(state.workouts, reviewCutoff(now, timeZone), timeZone);
+  assert.deepEqual(months, [{ month: '2026-09', sessions: 1, trainingDays: 1, workSets: 4 }]);
+  const opts = { now, timeZone, handle: 'test', monthlySummaries: months };
+  for (const kind of ['create', 'ask', 'review', 'adapt', 'debrief']) {
+    const p = build(state, { ...opts, kind, workoutId: 'new' });
+    assert.equal(p.meta.today, '2026-12-04');
+    assert.deepEqual(p.monthlySummaries, months);
+    assert.ok(!JSON.stringify(p).includes('private-old-note'), kind);
+    if (p.window) assert.deepEqual(p.window.workouts.map(w => w.d), ['2026-09-11']);
+    if (kind === 'debrief') {
+      assert.deepEqual(p.previous, []);
+      assert.equal(p.session.d, '2026-09-11');
+    }
+  }
+  assert.equal(build(state, { ...opts, kind: 'debrief', workoutId: 'old' }).session, null);
+  assert.deepEqual(build({ ...state, workouts: [previous] }, { ...opts, kind: 'ask' }).window.workouts, []);
 });

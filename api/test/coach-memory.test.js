@@ -453,6 +453,26 @@ test('server jobs refresh monthly history after consent, backfills and deletions
   assert.equal(fs.existsSync(docPath(uid)), false);
 });
 
+test('a debrief for an archived workout cannot fall back to a different recent workout', async t => {
+  const uid = 'archived-debrief';
+  const state = sampleState();
+  state.coach.consent.version = MEMORY_CONSENT_VERSION;
+  state.workouts.unshift({ id: 'old', start: Date.UTC(2001, 0, 4), note: 'old note', entries: [] });
+  writeState(dir, uid, state);
+  const seen = provider(t, () => ({ coach_contract: 1, answer: 'Latest session.' }));
+  const old = await api(uid, 'POST', '/api/coach/debrief', { workoutId: 'old', timeZone: 'Asia/Singapore' });
+  assert.equal(old.status, 202);
+  await until(() => jobs.status(uid).last?.id === old.body.job.id);
+  assert.equal(jobs.status(uid).last.errorClass, 'noworkout');
+  assert.equal(seen.length, 0);
+  const ask = await api(uid, 'POST', '/api/coach/ask', { text: 'Compare my activity.', timeZone: 'Asia/Singapore' });
+  await until(() => jobs.status(uid).last?.id === ask.body.job.id);
+  assert.equal(seen.length, 1);
+  assert.deepEqual(seen[0].monthlySummaries, [{ month: '2001-01', sessions: 1, trainingDays: 1, workSets: 0 }]);
+  assert.deepEqual(seen[0].window.workouts.map(w => w.d), [state.workouts[1].d]);
+  assert.ok(!JSON.stringify(seen[0]).includes('old note'));
+});
+
 test('a queued coach request reads edits made before its provider slot opens', async t => {
   const uid = 'queued-context';
   setup(uid);
